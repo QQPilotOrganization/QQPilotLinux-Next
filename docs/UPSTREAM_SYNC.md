@@ -125,6 +125,8 @@ f5de24a RapidOCR-json-Dll
   该会话标题的坐标点击。
 - 发送按钮 `.send-msg` 仅在输入框有文字时 `enabled`；`triggerSendButton` 按
   enabled 判断，AT-SPI 触发失败时仍回退 Ctrl+Enter。
+- 框选终点对齐 Windows 的 `END_DRAGGING_ABSOLUTE_POSITION = (435, 0)`：抬到窗口
+  顶部后，框选时 QQ 会自动向上滚动，能把更早的消息也选入。
 - 已实机验证：框选 + AT-SPI 触发复制按钮 + 剪贴板解析、输入文字后通过 AT-SPI 发送
   按钮真实发送（DeepSleep 会话）。
 - Linux 的 `UploadFiles`（`sendFiles` / `scripts/upload_files.ts`）继续用

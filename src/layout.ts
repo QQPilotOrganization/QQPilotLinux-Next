@@ -36,6 +36,12 @@ const ABS = {
   uploadImagePossible: [546, 885, 1330, 1073]
 } as const
 
+/**
+ * 框选终点（对齐 Windows 的 `END_DRAGGING_ABSOLUTE_POSITION = (435, 0)`）。
+ * 终点必须抬到窗口最顶部，框选时 QQ 才会自动向上滚动并选入更早的消息。
+ */
+const DRAG_END = { x: 435, y: 0 } as const
+
 function rel(value: number, total: number): number {
   return value / total
 }
@@ -133,12 +139,11 @@ export class QQLayout {
     }
   }
 
-  /** 框选终点：会话区左上角（避开标题栏）。 */
+  /** 框选终点：窗口顶部偏左，让消息列表自动向上滚动以框选更早的消息。 */
   get dragEnd(): Point {
-    const rect = this.conversation
     return {
-      x: rect.x + Math.round(this.window.width * 0.01),
-      y: rect.y + Math.round(this.window.height * 0.02)
+      x: Math.round(this.window.x + (DRAG_END.x / BASE.width) * this.window.width),
+      y: this.window.y + Math.round((DRAG_END.y / BASE.height) * this.window.height)
     }
   }
 }
