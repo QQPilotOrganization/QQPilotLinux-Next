@@ -17,3 +17,9 @@ docs/evidence/
 /log.txt
 /extra.json
 /Images/
+
+# mockServer 本地环境与测试产物（QQPilot 仓库同样不入库）
+mockServer/.venv/
+mockServer/x64/
+__pycache__/
+*.pyc

@@ -179,7 +179,7 @@ function stringArray(object: Record<string, unknown>, key: string): string[] {
 function saveWsFile(data: string, kind: string, index: number): string {
   const { bytes, mime } = decodeWsData(data)
   const extension = extensionFor(kind, mime, bytes)
-  const dir = path.join(os.tmpdir(), 'qqpilot-ws')
+  const dir = path.resolve(os.tmpdir(), 'qqpilot-ws')
   fs.mkdirSync(dir, { recursive: true })
   const file = path.join(
     dir,

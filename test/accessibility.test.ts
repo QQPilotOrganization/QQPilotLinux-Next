@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  FifoMap,
+  USERNAME_TABLE_CAPACITY,
   buildFastChatContents,
   formatPromptWithChatName,
   learnUsernamesFromCopy,
@@ -75,4 +77,41 @@ test('聊天名称追加到提示词结尾', () => {
   assert.equal(formatPromptWithChatName('你是一个助手', '测试群'), '你是一个助手\n当前聊天名称：测试群')
   assert.equal(formatPromptWithChatName('你是一个助手\n\n', '测试群'), '你是一个助手\n当前聊天名称：测试群')
   assert.equal(formatPromptWithChatName('', '测试群'), '当前聊天名称：测试群')
+})
+
+test('FifoMap 达到上限后淘汰最早插入的键，更新不改变顺序', () => {
+  const map = new FifoMap<string, number>(2)
+  map.set('a', 1)
+  map.set('b', 2)
+  // 更新已有键不应把它移到队尾。
+  map.set('a', 10)
+  map.set('c', 3)
+  assert.equal(map.get('a'), undefined)
+  assert.equal(map.get('b'), 2)
+  assert.equal(map.get('c'), 3)
+  assert.equal(map.size, 2)
+  map.clear()
+  assert.equal(map.size, 0)
+
+  const empty = new FifoMap<string, number>(0)
+  empty.set('a', 1)
+  assert.equal(empty.size, 0)
+  assert.equal(empty.get('a'), undefined)
+})
+
+test('用户名对应表容量为 3000 并淘汰最早的消息', () => {
+  resetUsernameTable()
+  assert.equal(USERNAME_TABLE_CAPACITY, 3000)
+  const parsed: ChatContent[] = []
+  const snapshot: TreeMessage[] = []
+  for (let i = 0; i < USERNAME_TABLE_CAPACITY + 1; i += 1) {
+    const text = `message-${i}`
+    parsed.push({ username: `user-${i}`, imagePaths: [], text, time: '12:00', ownByMyself: false })
+    snapshot.push(treeMessage(`user-${i}`, text))
+  }
+  assert.equal(learnUsernamesFromCopy(parsed, snapshot, snapshot), USERNAME_TABLE_CAPACITY + 1)
+  assert.equal(lookupUsername('message-0'), null)
+  assert.equal(lookupUsername('message-1'), 'user-1')
+  assert.equal(lookupUsername(`message-${USERNAME_TABLE_CAPACITY}`), `user-${USERNAME_TABLE_CAPACITY}`)
+  resetUsernameTable()
 })

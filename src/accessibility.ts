@@ -47,6 +47,49 @@ export interface CurrentChat {
 const MAX_NODES = 200_000
 const MAX_DEPTH = 4096
 
+/**
+ * 有容量上限的简单 FIFO 映射（对齐上游 `FIFOMap`），用于长期运行期间的缓存。
+ * 更新已有键不改变插入顺序；插入新键且已满时淘汰最早插入的键。
+ */
+export class FifoMap<K, V> {
+  private readonly map = new Map<K, V>()
+  private readonly capacity: number
+
+  constructor(capacity: number) {
+    this.capacity = Math.max(0, Math.floor(capacity))
+  }
+
+  get size(): number {
+    return this.map.size
+  }
+
+  get(key: K): V | undefined {
+    return this.map.get(key)
+  }
+
+  has(key: K): boolean {
+    return this.map.has(key)
+  }
+
+  set(key: K, value: V): void {
+    if (this.capacity === 0) return
+    if (this.map.has(key)) {
+      // Map.set 对已有键不会改变插入顺序，正好符合 FIFO 语义。
+      this.map.set(key, value)
+      return
+    }
+    if (this.map.size >= this.capacity) {
+      const oldest = this.map.keys().next()
+      if (!oldest.done) this.map.delete(oldest.value)
+    }
+    this.map.set(key, value)
+  }
+
+  clear(): void {
+    this.map.clear()
+  }
+}
+
 function isTextRole(role: string): boolean {
   return role === 'static' || role === 'label' || role === 'text'
 }
@@ -600,7 +643,8 @@ export function buildFastChatContents(messages: TreeMessage[], ownName: string):
 }
 
 /** 消息文字 -> 用户名（null 表示同名文字来自不同发送者，不可靠）。 */
-const usernameTable = new Map<string, string | null>()
+export const USERNAME_TABLE_CAPACITY = 3000
+const usernameTable = new FifoMap<string, string | null>(USERNAME_TABLE_CAPACITY)
 
 /** 用框选复制得到的真实用户名，按“消息文字相等”更新对应表。 */
 export function learnUsernamesFromCopy(

@@ -151,6 +151,20 @@ npm run upload-files -- --dry-run /tmp/a.txt   # 只写剪贴板
 ./scripts/upload_files.sh --help
 ```
 
+### mockServer
+
+上游 QQPilot 的假 LLM / WebSocket 服务也同步到了 `mockServer/`，用于本地联调
+“回复带图片/音频/文件”和 WebSocket API。只依赖 Python 标准库，直接运行：
+
+```bash
+python3 mockServer/mockServer.py          # 127.0.0.1:8000
+python3 mockServer/selftest.py            # 离线自检
+```
+
+具体参数、`ws_check.py` / `ws_selftest.py` 用法见
+[mockServer/README.md](mockServer/README.md)（该 README 来自 Windows 版，其中的
+`.venv` / `x64` 路径示例在 Linux 下换成普通 Python 命令即可）。
+
 ## 🔧 工作原理
 
 
