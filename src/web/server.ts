@@ -214,6 +214,7 @@ function publicConfig(config: BotConfig): Record<string, unknown> {
     sendLog: config.sendLog,
     deserializedStructuredOutputCausedByIllusions: config.deserializedStructuredOutputCausedByIllusions,
     apiKeyInEnv: config.apiKeyInEnv,
+    updateCheckUrl: config.updateCheckUrl,
     remoteServerTimeout: config.remoteServerTimeout,
     restSchedule: config.restSchedule,
     system: config.system,
