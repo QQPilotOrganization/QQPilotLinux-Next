@@ -127,6 +127,8 @@ f5de24a RapidOCR-json-Dll
   enabled 判断，AT-SPI 触发失败时仍回退 Ctrl+Enter。
 - 框选终点对齐 Windows 的 `END_DRAGGING_ABSOLUTE_POSITION = (435, 0)`：抬到窗口
   顶部后，框选时 QQ 会自动向上滚动，能把更早的消息也选入。
+- 框选起点改为从无障碍树里取最后一条可见消息行（`ml-item`）内的位置；消息较少的
+  会话里固定起点会落到消息下方空白处，框选不会开始。读不到树时回退布局坐标。
 - 已实机验证：框选 + AT-SPI 触发复制按钮 + 剪贴板解析、输入文字后通过 AT-SPI 发送
   按钮真实发送（DeepSleep 会话）。
 - Linux 的 `UploadFiles`（`sendFiles` / `scripts/upload_files.ts`）继续用

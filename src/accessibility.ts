@@ -587,6 +587,53 @@ export async function chatMessages(): Promise<TreeMessage[]> {
   return chatMessagesWithTree(tree)
 }
 
+/**
+ * 框选起点：最后一条可见消息行内、靠左的位置（绝对 X 坐标）。
+ * 固定坐标在消息较少的会话里会落到消息下方空白处，框选不会开始；
+ * 读不到可见消息时返回 null，由调用方回退到布局坐标。
+ */
+export interface MessageDragCandidate {
+  offscreen: boolean
+  bounds: AccessibleRect | null
+}
+
+export function pickMessageDragStart(
+  candidates: MessageDragCandidate[],
+  viewport: AccessibleRect
+): { x: number; y: number } | null {
+  let point: { x: number; y: number } | null = null
+  for (const candidate of candidates) {
+    if (candidate.offscreen || candidate.bounds === null) continue
+    const rect = candidate.bounds
+    const left = Math.max(rect.x, viewport.x)
+    const top = Math.max(rect.y, viewport.y)
+    const right = Math.min(rect.x + rect.width, viewport.x + viewport.width)
+    const bottom = Math.min(rect.y + rect.height, viewport.y + viewport.height)
+    if (right <= left || bottom <= top) continue
+    point = {
+      x: Math.trunc(left + Math.min(50, (right - left) * 0.1)),
+      y: Math.trunc((top + bottom) / 2)
+    }
+  }
+  return point
+}
+
+export async function messageDragStart(): Promise<{ x: number; y: number } | null> {
+  const tree = await openQqTree()
+  const root = await findFirstByClassToken(tree, tree.root, 'ml-root')
+  if (root === null) return null
+  const viewport = await tree.getBounds(root)
+  if (viewport === null) return null
+  const list = await findFirstByClassToken(tree, root, 'ml-list')
+  if (list === null) return null
+  const items = await collectByClassToken(tree, list, 'ml-item')
+  const candidates: MessageDragCandidate[] = []
+  for (const item of items) {
+    candidates.push({ offscreen: await tree.isOffscreen(item), bounds: await tree.getBounds(item) })
+  }
+  return pickMessageDragStart(candidates, viewport)
+}
+
 async function chatMessagesWithTree(tree: AtSpiTree): Promise<TreeMessage[]> {
   const list = await findFirstByClassToken(tree, tree.root, 'ml-list')
   if (list === null) return []

@@ -13,7 +13,7 @@ import { PNG } from 'pngjs'
 import { captureScreen, type Screenshot } from './capture.js'
 import { readText, writeText } from './clipboard.js'
 import { clickAt, dragMouse, pressHotkey, pressKey, type ClickMode } from './input.js'
-import { copyButtonRect, invokeCopyButton, triggerSendButton } from './accessibility.js'
+import { copyButtonRect, invokeCopyButton, messageDragStart, triggerSendButton } from './accessibility.js'
 import { QQLayout, type Point, type Rect } from './layout.js'
 import { cropImage, decodePng, encodePng, type PngImage, type RedComponent } from './red-dot.js'
 import { findQQWindow, sendFiles as sendFilesToQQ, sendImage as sendImageToQQ } from './qq.js'
@@ -201,7 +201,16 @@ export async function copyConversationText(snapshot: QQSnapshot, options: CopyOp
   await writeText('')
   await sleep(120)
   const holdMs = options.scroll === undefined ? 120 : Math.max(0, Math.round(options.scroll * 1000))
-  await dragScreenshot(snapshot, snapshot.layout.dragStart, snapshot.layout.dragEnd, 700, holdMs)
+  // 无障碍树可用时从最后一条可见消息行开始拖；起点固定坐标在消息较少的会话里
+  // 会落在消息下方空白处，框选不会开始。终点仍在窗口顶部，用于触发自动上滚。
+  const treeStart = options.accessibilityCopy !== undefined
+    ? await messageDragStart().catch(() => null)
+    : null
+  if (treeStart !== null) {
+    await dragMouse(treeStart, toPhysical(snapshot, snapshot.layout.dragEnd), 700, holdMs)
+  } else {
+    await dragScreenshot(snapshot, snapshot.layout.dragStart, snapshot.layout.dragEnd, 700, holdMs)
+  }
   await sleep(550)
 
   // 框选后 QQ 弹出多选工具栏；点“复制”才是真正把聊天写进剪贴板。

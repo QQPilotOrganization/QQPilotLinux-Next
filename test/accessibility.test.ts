@@ -8,6 +8,7 @@ import {
   learnUsernamesFromCopy,
   lookupUsername,
   parseUnreadDisplayValue,
+  pickMessageDragStart,
   resetUsernameTable,
   type TreeMessage
 } from '../src/accessibility.js'
@@ -114,4 +115,17 @@ test('用户名对应表容量为 3000 并淘汰最早的消息', () => {
   assert.equal(lookupUsername('message-1'), 'user-1')
   assert.equal(lookupUsername(`message-${USERNAME_TABLE_CAPACITY}`), `user-${USERNAME_TABLE_CAPACITY}`)
   resetUsernameTable()
+})
+
+test('框选起点选最后一条可见消息行，并裁剪到消息区域可见范围', () => {
+  const viewport = { x: 247, y: 92, width: 854, height: 417 }
+  const candidates = [
+    { offscreen: false, bounds: { x: 247, y: 29, width: 854, height: 80 } },
+    { offscreen: false, bounds: { x: 247, y: 109, width: 854, height: 80 } },
+    { offscreen: false, bounds: { x: 247, y: 189, width: 854, height: 80 } },
+    { offscreen: true, bounds: { x: 247, y: 269, width: 854, height: 80 } }
+  ]
+  // 最后一条 offscreen 的消息会被跳过，取上一条可见消息的中心。
+  assert.deepEqual(pickMessageDragStart(candidates, viewport), { x: 297, y: 229 })
+  assert.equal(pickMessageDragStart([], viewport), null)
 })
