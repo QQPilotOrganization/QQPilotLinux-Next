@@ -2,6 +2,9 @@
 
 对外的两个独立入口（不启动自动回复主循环）：
 
+完整的参数、OCR 配置和 mockServer 联调说明见
+[docs/SCRIPTS.md](../docs/SCRIPTS.md)。
+
 ## get_chat_name
 
 远程 OCR 版 `get_chat_name2`。截图 → 固定 bbox 裁剪 → OpenAI 兼容 OCR。

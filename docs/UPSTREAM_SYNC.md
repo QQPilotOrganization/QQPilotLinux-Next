@@ -4,6 +4,19 @@
 
 最近一次同步基点：`6386f15`（2027-01-02）。
 
+## 文档
+
+README 与 `docs/` 的结构参考 Windows 版 `readme.md` 和 `documentation/`，内容只记录
+Linux 实际支持的行为：
+
+- [安装与运行](INSTALL.md)、[配置要求](REQUIREMENTS.md)、[各配置项用法](OPTIONS.md)；
+- [工作原理](WORKING_PRINCIPLE.md)、[Chat Completion 兼容接口](CCAPI.md)、
+  [能力与限制](LIMITS.md)、[内置模型](TINYLANGJACCARD.md)；
+- [开发者](DEVELOPMENT.md)、[扩展与插件](EXTENSIONS.md)、[脚本与 mockServer](SCRIPTS.md)；
+- 协议与同步记录保留在 [WebSocket API](WEBSOCKET_API.md) 和本文档。
+
+Windows 版的 Windows/DLL、音频、自动登录、发布打包等说明没有照搬；以 Linux 实现为准。
+
 自上次同步（`9778ccd`）以来，Windows 侧提交：
 
 ```text
@@ -155,8 +168,8 @@ f5de24a RapidOCR-json-Dll
   不移植这些图标按钮，也不使用 DLL 上传路径。
   `dd863a9 create Bundle`（`bundle.cmd`）同样只是 Windows 批处理。
 - `fece45b hide dhash` 只影响 Windows Vision DLL；`361a161 xAccessable` 只更新 Windows
-  编译文档；`e150e6e Chat Completion` 只给 Windows readme 增加文档链接；Next README 已有
-  对应 Chat Completion 说明，不重复改动。
+  编译文档；`e150e6e Chat Completion` 只给 Windows readme 增加文档链接；Next 已把对应
+  Chat Completion 说明放在 [CCAPI.md](CCAPI.md)，文档结构也按 Windows 版补齐。
 - `translate` / `localization` 的翻译表更新：Next 设置页目前只有中文界面，没有 i18n 层。
 - `Remove Android Link & add Linux Link` 是 Windows readme 里的仓库链接调整，Next 无需改动。
 - `LiberNT support` 是 Windows 版 readme 的展示图和宣传文案，未加入 Linux 版。
