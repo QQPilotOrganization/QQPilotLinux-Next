@@ -132,6 +132,7 @@ class BotManager {
         ? (process.env.QQPILOT_LLM_API_KEY ?? '')
         : typeof patch.apiKey === 'string' ? patch.apiKey.trim() : this.config.apiKey,
       serverUrl: typeof patch.serverUrl === 'string' ? patch.serverUrl.trim() : this.config.serverUrl,
+      forceOllamaApi: bool(patch.forceOllamaApi, this.config.forceOllamaApi),
       withImage: bool(patch.withImage, this.config.withImage),
       sendImagePossibility: int(patch.sendImagePossibility, this.config.sendImagePossibility, 0, 100),
       atDetect: bool(patch.atDetect, this.config.atDetect),
@@ -197,6 +198,7 @@ function publicConfig(config: BotConfig): Record<string, unknown> {
     isVisionModel: config.isVisionModel,
     apiKey: config.apiKey,
     serverUrl: config.serverUrl,
+    forceOllamaApi: config.forceOllamaApi,
     withImage: config.withImage,
     sendImagePossibility: config.sendImagePossibility,
     atDetect: config.atDetect,

@@ -60,6 +60,10 @@ Windows 版 `zh-CN.json` 的 `option.*` 文案；应用图标沿用旧 Linux 版
 “模型与接口”的服务器可选 WebSocket，配合“无障碍”页的配置进入 WebSocket 服务器模式。
 详见 [WebSocket API](docs/WEBSOCKET_API.md)。
 
+自定义接口如果使用 Ollama 的 `/api/chat` 协议，勾选“强制使用OllamaAPI”
+（配置 `forceollamaapi = True`）；程序会在填写的接口地址后追加 `/api/chat`，并读取
+Ollama 响应里的 `message.content`。
+
 常用参数：
 
 ```bash

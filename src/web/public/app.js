@@ -40,6 +40,7 @@ function toggleBackend() {
   $('dataset-row').classList.toggle('hidden', !builtin)
   $('model-row').classList.toggle('hidden', builtin || websocket)
   $('server-row').classList.toggle('hidden', backend !== 'custom')
+  $('force-ollama-row').classList.toggle('hidden', backend !== 'custom')
   // WebSocket 模式虽然不调用 LLM，但 api_key 会作为 WebSocket 请求的 authorization 鉴权。
   const needsKey = backend === 'custom' || websocket
   $('key-row').classList.toggle('hidden', !needsKey)
@@ -111,6 +112,7 @@ function applyConfig(payload) {
   $('red-dot-offset').value = config.redDotOffset
   $('update-url').value = config.updateCheckUrl || ''
   $('backend').value = backendFromUrl(config.serverUrl)
+  $('force-ollama-api').checked = !!config.forceOllamaApi
   if ($('backend').value === 'custom') $('server').value = config.serverUrl || ''
   else if ($('backend').value === 'ollama') $('server').value = 'http://localhost:11434/api/chat'
   else $('server').value = ''
@@ -143,6 +145,7 @@ function collect() {
     apiKey: $('api-key').value,
     apiKeyInEnv: $('api-key-env').checked,
     serverUrl,
+    forceOllamaApi: backend === 'custom' ? $('force-ollama-api').checked : false,
     withImage: $('with-image').checked,
     sendImagePossibility: Number($('image-chance').value),
     atDetect: $('at-detect').checked,

@@ -43,6 +43,7 @@ test('读取旧 config.ini 并忽略已移除字段', () => {
   assert.equal(config.sendLog, true)
   assert.equal(config.updateCheckUrl, 'https://example.com/releases/latest')
   assert.equal(config.serverUrl, 'builtin')
+  assert.equal(config.forceOllamaApi, true)
   assert.equal(config.datasetPath, DEFAULT_DATASET)
   assert.equal(config.configDir, dir)
   assert.equal((config as unknown as Record<string, unknown>).autoLogin, undefined)
@@ -70,6 +71,7 @@ test('默认值对齐 Windows 版 Config::default', () => {
   assert.equal(DEFAULTS.randomOffsetMax, 10)
   assert.equal(DEFAULTS.redDotOffset, 20)
   assert.equal(DEFAULTS.accessibilityTree, true)
+  assert.equal(DEFAULTS.forceOllamaApi, false)
   assert.equal(DEFAULTS.accessibilityDirectAction, true)
   assert.equal(DEFAULTS.accessibilityBestEffortUsernames, false)
   assert.equal(DEFAULTS.accessibilityFastMode, false)
@@ -175,11 +177,13 @@ test('saveConfig 只写当前字段并能读回', () => {
   const config = loadConfig(file)
   config.name = 'QQPilot'
   config.serverUrl = 'ollama'
+  config.forceOllamaApi = true
   config.system = 'line1\nline2; # keep'
   saveConfig(config, file)
   const loaded = loadConfig(file)
   assert.equal(loaded.name, 'QQPilot')
   assert.equal(loaded.serverUrl, 'ollama')
+  assert.equal(loaded.forceOllamaApi, true)
   assert.equal(loaded.system.trimEnd(), 'line1\nline2; # keep')
   assert.ok(fs.existsSync(path.join(dir, 'system.txt')))
   assert.ok(!fs.readFileSync(file, 'utf8').includes('system ='))

@@ -138,6 +138,10 @@
             <input id="server" autocomplete="off" placeholder="https://example.com/v1">
             <p class="hint">https://example.com/v1</p>
           </div>
+          <div id="force-ollama-row" class="field switch-row hidden">
+            <label class="switch-label" for="force-ollama-api" title="自定义接口地址按 Ollama /api/chat 协议请求（会追加 /api/chat）">强制使用OllamaAPI</label>
+            <label class="switch"><input id="force-ollama-api" type="checkbox"><span class="track"></span></label>
+          </div>
           <div id="key-row" class="field">
             <label for="api-key">API Key</label>
             <input id="api-key" type="password" autocomplete="off" placeholder="sk-****">

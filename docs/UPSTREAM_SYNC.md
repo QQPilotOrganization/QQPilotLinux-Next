@@ -85,6 +85,9 @@ f5de24a RapidOCR-json-Dll
   请求都要带 `authorization` 字段；未通过时返回 `{"ok":false,"why":"未验证"}`。连接首次
   通过鉴权后才会收到 `NewMessage` 主动推送，推送也带 `authorization` 字段；未设置
   `api_key` 时保持不鉴权。`--remote` 仅在设置了 `api_key` 时生效。
+- **`forceollamaapi`**：补上此前遗漏的配置；自定义接口与 Web UI 勾选“强制使用OllamaAPI”
+  后，向填写的地址追加 `/api/chat` 走 Ollama 协议。同时修复了 Ollama `/api/chat` 响应
+  解析（读取顶层 `message.content`，token 用量取 `prompt_eval_count + eval_count`）。
 - **配置项**：`accessibility_tree`、`accessibility_direct_action`、
   `accessibility_best_effort_usernames`、`accessibility_fast_mode`、
   `accessibility_add_chat_name`、`websocket_port`；默认值对齐上游
@@ -157,7 +160,7 @@ f5de24a RapidOCR-json-Dll
 - `translate` / `localization` 的翻译表更新：Next 设置页目前只有中文界面，没有 i18n 层。
 - `Remove Android Link & add Linux Link` 是 Windows readme 里的仓库链接调整，Next 无需改动。
 - `LiberNT support` 是 Windows 版 readme 的展示图和宣传文案，未加入 Linux 版。
-- Windows 专用的 `forceollamaapi`、自动登录等仍未接入。
+- Windows 专用的自动登录等仍未接入。
 
 ## 配置新增
 
@@ -171,6 +174,7 @@ accessibility_best_effort_usernames = False
 accessibility_fast_mode = False
 accessibility_add_chat_name = True
 websocket_port = 8765
+forceollamaapi = False
 random_offset = True
 random_offset_max = 10
 red_dot_offset = 20

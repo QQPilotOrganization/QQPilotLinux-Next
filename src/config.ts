@@ -23,6 +23,8 @@ export interface BotConfig {
   apiKey: string
   /** builtin | ollama | OpenAI 兼容 base URL（如 https://host/v1）。 */
   serverUrl: string
+  /** 自定义接口强制使用 Ollama `/api/chat` 协议（Windows `forceollamaapi`）。 */
+  forceOllamaApi: boolean
   withImage: boolean
   sendImagePossibility: number
   atDetect: boolean
@@ -116,6 +118,7 @@ export const DEFAULTS: Omit<BotConfig, 'configDir' | 'configPath' | 'extra' | 'i
   isVisionModel: true,
   apiKey: '',
   serverUrl: 'builtin',
+  forceOllamaApi: false,
   withImage: false,
   sendImagePossibility: 86,
   atDetect: false,
@@ -246,6 +249,7 @@ export function loadConfig(configPath = 'config.ini'): BotConfig {
       ? (process.env.QQPILOT_LLM_API_KEY ?? '')
       : textValue(g, 'api_key', DEFAULTS.apiKey),
     serverUrl: textValue(g, 'server_url', DEFAULTS.serverUrl),
+    forceOllamaApi: boolValue(g, 'forceollamaapi', DEFAULTS.forceOllamaApi),
     withImage: boolValue(g, 'withimage', DEFAULTS.withImage),
     sendImagePossibility: Math.max(0, Math.round(numberValue(g, 'sendimagepossibility', DEFAULTS.sendImagePossibility))),
     atDetect: boolValue(g, 'atdetect', DEFAULTS.atDetect),
@@ -314,6 +318,7 @@ export function saveConfig(config: BotConfig, file = config.configPath): void {
     `isvisionmodel = ${formatValue(config.isVisionModel)}`,
     `api_key = ${config.apiKeyInEnv ? '' : formatValue(config.apiKey)}`,
     `server_url = ${formatValue(config.serverUrl)}`,
+    `forceollamaapi = ${formatValue(config.forceOllamaApi)}`,
     `withimage = ${formatValue(config.withImage)}`,
     `sendimagepossibility = ${formatValue(config.sendImagePossibility)}`,
     `atdetect = ${formatValue(config.atDetect)}`,

@@ -182,6 +182,12 @@ export class AnswerClient {
 
   private endpoint(): { url: string; ollama: boolean } {
     const server = this.config.serverUrl.trim().replace(/\/+$/, '')
+    if (this.config.forceOllamaApi) {
+      if (server === '') throw new Error('server_url 为空，无法强制使用 Ollama API')
+      if (server.toLowerCase() === 'ollama') return { url: 'http://localhost:11434/api/chat', ollama: true }
+      if (server.endsWith('/api/chat')) return { url: server, ollama: true }
+      return { url: `${server}/api/chat`, ollama: true }
+    }
     if (server.toLowerCase() === 'builtin') throw new Error('builtin 由本地 Jaccard 模型处理，不走 HTTP')
     if (server.toLowerCase() === 'ollama') return { url: 'http://localhost:11434/api/chat', ollama: true }
     if (server.endsWith('/chat/completions')) return { url: server, ollama: false }
@@ -205,7 +211,7 @@ export class AnswerClient {
 
   async getAnswer(messages: ChatContent[], options: AnswerOptions = {}): Promise<AnswerResult> {
     if (messages.length === 0) return { text: '', tokens: 0, reasoning: null, attachments: { images: [], audios: [], files: [] }, raw: null }
-    if (this.config.serverUrl.trim().toLowerCase() === 'builtin') {
+    if (!this.config.forceOllamaApi && this.config.serverUrl.trim().toLowerCase() === 'builtin') {
       const model = this.getBuiltin()
       const last = [...messages].reverse().find((message) => !message.ownByMyself && message.text.trim() !== '')
       const answer = last === undefined ? null : model.answer(last.text)
@@ -254,9 +260,15 @@ export class AnswerClient {
       } catch {
         throw new Error(`LLM 响应不是 JSON：${rawText.slice(0, 500)}`)
       }
-      const choices = Array.isArray(raw.choices) ? raw.choices : []
-      const first = choices[0] !== null && typeof choices[0] === 'object' ? choices[0] as JsonRecord : null
-      const message = first?.message !== null && typeof first?.message === 'object' ? first.message as JsonRecord : null
+      let message: JsonRecord | null
+      if (ollama) {
+        // Ollama /api/chat 的响应是平铺的 message，而不是 OpenAI 的 choices[0].message。
+        message = raw.message !== null && typeof raw.message === 'object' ? raw.message as JsonRecord : null
+      } else {
+        const choices = Array.isArray(raw.choices) ? raw.choices : []
+        const first = choices[0] !== null && typeof choices[0] === 'object' ? choices[0] as JsonRecord : null
+        message = first?.message !== null && typeof first?.message === 'object' ? first.message as JsonRecord : null
+      }
       const answer = contentToText(message?.content).trim()
       const text = this.config.deserializedStructuredOutputCausedByIllusions
         ? extractContent(answer).trim()
@@ -264,8 +276,13 @@ export class AnswerClient {
       const reasoning = typeof message?.reasoning_content === 'string' ? message.reasoning_content
         : typeof message?.thinking === 'string' ? message.thinking : null
       const usage = raw.usage !== null && typeof raw.usage === 'object' ? raw.usage as JsonRecord : null
-      const tokens = Number(usage?.total_tokens ?? 0) || 0
-      const attachments = message === null ? { images: [], audios: [], files: [] } : await collectAttachments(message, this.config)
+      let tokens = Number(usage?.total_tokens ?? 0) || 0
+      if (tokens === 0 && ollama) {
+        tokens = (Number(raw.prompt_eval_count ?? 0) || 0) + (Number(raw.eval_count ?? 0) || 0)
+      }
+      const attachments = ollama || message === null
+        ? { images: [], audios: [], files: [] }
+        : await collectAttachments(message, this.config)
       return { text, tokens, reasoning, attachments, raw }
     } finally {
       clearTimeout(timer)
