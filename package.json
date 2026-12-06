@@ -1,0 +1,33 @@
+{
+  "name": "qqpilot-linux-next",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "QQPilotLinux 的 TypeScript 重写：纯视觉 QQ 自动回复、媒体发送、远程 OCR get_chat_name 与 UploadFiles",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "check": "tsx src/main.ts --check",
+    "verify": "tsx src/verify.ts",
+    "get-chat-name": "tsx scripts/get_chat_name.ts",
+    "upload-files": "tsx scripts/upload_files.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "web": "tsx src/web/server.ts"
+  },
+  "dependencies": {
+    "dbus-next": "^0.10.2",
+    "kimetra": "^2.2.0",
+    "pngjs": "^7.0.0",
+    "x11": "^4.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pngjs": "^6.0.5",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

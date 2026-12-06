@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QQPilotLinux-Next 设置</title>
+  <link rel="icon" type="image/png" href="/FishCake.png">
+  <link rel="stylesheet" href="/fluent.css">
+  <link rel="stylesheet" href="/style.css">
+  <script>window.__BOOT__ = null;</script>
+</head>
+<body>
+  <header class="command-bar">
+    <div class="brand">
+      <img class="brand-mark" src="/FishCake.png" alt="" aria-hidden="true">
+      <div class="brand-copy">
+        <h1>QQPilotLinux-Next</h1>
+        <span class="brand-subtitle">设置</span>
+      </div>
+    </div>
+    <div class="command-actions">
+      <div id="status-pill" class="status-pill" role="status" aria-live="polite">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">未运行</span>
+      </div>
+      <button id="btn-theme" class="icon-button" type="button" aria-label="切换深浅主题" title="切换深浅主题">◐</button>
+      <button id="btn-check" class="button secondary" type="button">检查环境</button>
+      <button id="btn-start" class="button primary" type="button">启动</button>
+      <button id="btn-stop" class="button secondary" type="button" disabled>停止</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <nav class="side-nav" aria-label="设置导航">
+      <button class="nav-item selected" data-page="status" type="button">状态</button>
+      <button class="nav-item" data-page="basic" type="button">基本</button>
+      <button class="nav-item" data-page="model" type="button">模型与接口</button>
+      <button class="nav-item" data-page="media" type="button">图片与消息</button>
+      <button class="nav-item" data-page="rhythm" type="button">节奏与输出</button>
+      <button class="nav-item" data-page="system" type="button">提示文本</button>
+      <button class="nav-item" data-page="plan" type="button">运行计划</button>
+      <div class="nav-footer">
+        <span>版本</span>
+        <strong id="nav-version">-</strong>
+      </div>
+    </nav>
+
+    <main class="content" id="content">
+      <section class="page selected" data-page="status">
+        <div class="page-heading">
+          <div><h2>状态</h2><p>当前自动化运行状态与 QQ 窗口信息。</p></div>
+          <span id="status-badge" class="badge neutral">未运行</span>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>阶段</span><strong id="stat-phase">-</strong></article>
+          <article class="stat-card"><span>轮次</span><strong id="stat-cycles">0</strong></article>
+          <article class="stat-card"><span>回复</span><strong id="stat-replies">0</strong></article>
+          <article class="stat-card"><span>Token用量</span><strong id="stat-tokens">0</strong></article>
+        </div>
+        <section class="card">
+          <h3>运行信息</h3>
+          <dl class="info-list">
+            <dt>会话</dt><dd id="stat-session">-</dd>
+            <dt>窗口层</dt><dd id="stat-backend">-</dd>
+            <dt>QQ 窗口</dt><dd id="stat-qq">-</dd>
+            <dt>内置数据集</dt><dd id="stat-dataset">-</dd>
+            <dt>最后回复</dt><dd id="stat-last-reply">-</dd>
+            <dt>最后错误</dt><dd id="stat-last-error" class="danger-text">-</dd>
+          </dl>
+        </section>
+        <section class="card">
+          <div class="card-heading">
+            <div><h3>日志</h3><p>最近 240 行。</p></div>
+            <button id="btn-log" class="button subtle" type="button">刷新</button>
+          </div>
+          <pre id="log" class="log" aria-live="polite"></pre>
+        </section>
+      </section>
+
+      <section class="page" data-page="basic">
+        <div class="page-heading">
+          <div><h2>基本</h2><p>用户名、窗口尺寸和 token 计数。</p></div>
+        </div>
+        <section class="card">
+          <div class="field">
+            <label for="name">用户名</label>
+            <input id="name" autocomplete="off" placeholder="例如：我的QQ昵称">
+            <p class="hint">用于判断是否是自身消息</p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="width">窗口宽度</label>
+              <input id="width" type="number" min="200" max="10000" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="height">窗口高度</label>
+              <input id="height" type="number" min="200" max="10000" inputmode="numeric">
+            </div>
+          </div>
+          <p class="hint">设置QQ窗口的宽高</p>
+          <div class="field-row token-row align-end">
+            <div class="field">
+              <label>Token用量</label>
+              <div class="readonly-value" id="token-count">0</div>
+            </div>
+            <button id="btn-reset-token" class="button secondary" type="button">重置计数器</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" data-page="model">
+        <div class="page-heading">
+          <div><h2>模型与接口</h2><p>内置模型、Ollama 或 OpenAI 兼容接口；一次只走一个后端。</p></div>
+        </div>
+        <section class="card">
+          <div class="field">
+            <label for="backend">服务器</label>
+            <select id="backend">
+              <option value="builtin">内置模型</option>
+              <option value="ollama">Ollama</option>
+              <option value="custom">自定义</option>
+            </select>
+          </div>
+          <div id="dataset-row" class="field">
+            <label for="dataset">内置数据集</label>
+            <input id="dataset" autocomplete="off" placeholder="data/datasetTiny.json">
+            <p class="hint" id="dataset-hint">Windows 版 datasetTiny.json（2954 条）</p>
+          </div>
+          <div id="model-row" class="field">
+            <label for="model">模型名称</label>
+            <input id="model" autocomplete="off" placeholder="例如 Qwen/Qwen3-8B">
+            <p class="hint">例如 Qwen/Qwen3-8B</p>
+          </div>
+          <div id="server-row" class="field">
+            <label for="server">接口地址</label>
+            <input id="server" autocomplete="off" placeholder="https://example.com/v1">
+            <p class="hint">https://example.com/v1</p>
+          </div>
+          <div id="key-row" class="field">
+            <label for="api-key">API Key</label>
+            <input id="api-key" type="password" autocomplete="off" placeholder="sk-****">
+            <p class="hint">sk-****</p>
+          </div>
+          <div id="env-row" class="field switch-row">
+            <label class="switch-label" for="api-key-env">环境变量读取(QQPILOT_LLM_API_KEY)</label>
+            <label class="switch"><input id="api-key-env" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div id="remote-model-row" class="field-row">
+            <div id="vision-row" class="field switch-row">
+              <label class="switch-label" for="vision">视觉模型</label>
+              <label class="switch"><input id="vision" type="checkbox"><span class="track"></span></label>
+            </div>
+            <div id="max-images-row" class="field">
+              <label for="max-images">解析图片数</label>
+              <input id="max-images" type="number" min="0" max="50" inputmode="numeric">
+              <p class="hint">(本地模型解析&gt;1张图片时速度极慢)</p>
+            </div>
+          </div>
+          <div id="timeout-row" class="field">
+            <label for="timeout">远程服务器超时 (秒):</label>
+            <input id="timeout" type="number" min="1" max="3600" inputmode="numeric">
+            <p class="hint">等服务器响应的最长时间</p>
+          </div>
+          <div class="test-row">
+            <button id="btn-test" class="button secondary" type="button">连通性测试</button>
+            <p class="hint" id="test-hint">内置模型不联网，不需要测试连接。</p>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" data-page="media">
+        <div class="page-heading">
+          <div><h2>图片与消息</h2><p>发送图片和使用 @ 红点检测。</p></div>
+        </div>
+        <section class="card">
+          <div class="field switch-row">
+            <label class="switch-label" for="with-image">上传图片</label>
+            <label class="switch"><input id="with-image" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field">
+            <label for="image-chance">发送图片概率 (%)</label>
+            <input id="image-chance" type="number" min="0" max="100" inputmode="numeric">
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="at-detect">只检查 @</label>
+            <label class="switch"><input id="at-detect" type="checkbox"><span class="track"></span></label>
+          </div>
+        </section>
+        <section class="card">
+          <h3>远程附件</h3>
+          <p class="hint">模型把图片/音频/文件以链接给出时，是否上传</p>
+          <div class="field switch-row">
+            <label class="switch-label" for="remote-images">下载远程图片</label>
+            <label class="switch"><input id="remote-images" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="remote-audios">下载远程音频</label>
+            <label class="switch"><input id="remote-audios" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="remote-files">下载远程文件</label>
+            <label class="switch"><input id="remote-files" type="checkbox"><span class="track"></span></label>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" data-page="rhythm">
+        <div class="page-heading">
+          <div><h2>节奏与输出</h2><p>发送后的等待、输出长度和运行节奏。</p></div>
+        </div>
+        <section class="card">
+          <div class="field-row">
+            <div class="field">
+              <label for="sleep">发送完消息后等待 (秒):</label>
+              <input id="sleep" type="number" min="0" max="3600" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="max-output">最大输出字数</label>
+              <input id="max-output" type="number" min="1" max="10000" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field">
+            <label for="interval">循环间隔 (毫秒)</label>
+            <input id="interval" type="number" min="500" step="500" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="rest">休息时间表</label>
+            <input id="rest" autocomplete="off" placeholder="None">
+            <p class="hint">在设定时间内不工作,以本地时间小时为单位,用英文逗号分隔,例如:1,2,3,4,5;None为不启用</p>
+          </div>
+        </section>
+        <section class="card">
+          <div class="field switch-row">
+            <label class="switch-label" for="mouse-smooth">平滑鼠标移动</label>
+            <label class="switch"><input id="mouse-smooth" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="auto-focusing">持续将窗口置于最前</label>
+            <label class="switch"><input id="auto-focusing" type="checkbox"><span class="track"></span></label>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" data-page="system">
+        <div class="page-heading">
+          <div><h2>提示文本</h2><p>模型提示词</p></div>
+        </div>
+        <section class="card">
+          <div class="field">
+            <label for="system">提示文本</label>
+            <textarea id="system" rows="18" spellcheck="false"></textarea>
+            <p class="hint">模型提示词</p>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" data-page="plan">
+        <div class="page-heading">
+          <div><h2>运行计划</h2><p>启动位置、红点扫描和运行控制。</p></div>
+        </div>
+        <section class="card">
+          <div class="field switch-row">
+            <label class="switch-label" for="auto-position">启动时把 QQ 摆到左上角</label>
+            <label class="switch"><input id="auto-position" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="scan-existing">启动时处理已有红点</label>
+            <label class="switch"><input id="scan-existing" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="dry-run">试运行（只打印，不发送）</label>
+            <label class="switch"><input id="dry-run" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="button-row">
+            <button id="btn-start-2" class="button primary" type="button">启动</button>
+            <button id="btn-stop-2" class="button secondary" type="button">停止</button>
+            <button id="btn-save-2" class="button secondary" type="button">保存设置</button>
+          </div>
+        </section>
+        <section class="card">
+          <h3>配置文件</h3>
+          <dl class="info-list">
+            <dt>配置文件</dt><dd id="config-path">-</dd>
+            <dt>提示文本</dt><dd id="system-path">-</dd>
+            <dt>请求的额外参数</dt><dd id="extra-json">-</dd>
+            <dt>图片目录</dt><dd id="images-dir">-</dd>
+            <dt>版本</dt><dd id="about-version">-</dd>
+          </dl>
+        </section>
+      </section>
+
+      <div class="save-bar">
+        <span id="save-state" class="hint">修改后记得保存。</span>
+        <button id="btn-save" class="button primary" type="button">保存设置</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

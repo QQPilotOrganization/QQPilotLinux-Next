@@ -1,0 +1,14 @@
+node_modules/
+dist/
+tmp/
+*.log
+*.png
+!docs/evidence/*.png
+!src/web/public/FishCake.png
+
+# 本地配置 / 用户数据，不入库
+/config.ini
+/system.txt
+/tokencount.txt
+/extra.json
+/Images/

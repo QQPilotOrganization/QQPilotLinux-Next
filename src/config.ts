@@ -1,0 +1,283 @@
+/**
+ * config.ini 读写。
+ *
+ * 字段只保留当前 TypeScript 版真正使用的项；旧版的人设、自动登录、
+ * OneBot、Python 扩展等字段会被忽略（不写入、不读取）。
+ * `system` 是长提示词，不能按 `;`/`#` 截断。
+ */
+
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export interface BotConfig {
+  version: string
+  /** QQ 昵称；用于判断消息是不是自己发的。空字符串表示不判断。 */
+  name: string
+  width: number
+  height: number
+  maxImageCount: number
+  modelName: string
+  isVisionModel: boolean
+  apiKey: string
+  /** builtin | ollama | OpenAI 兼容 base URL（如 https://host/v1）。 */
+  serverUrl: string
+  withImage: boolean
+  sendImagePossibility: number
+  atDetect: boolean
+  /** 发送完消息后额外等待的秒数（Windows `sleep`）。 */
+  sleep: number
+  /** 是否每轮把 QQ 置前（Windows `autofocusing`）。 */
+  autoFocusing: boolean
+  /** 是否下载模型给出的远程图片/音频/文件链接。 */
+  remoteImages: boolean
+  remoteAudios: boolean
+  remoteFiles: boolean
+  /** 从 QQPILOT_LLM_API_KEY 读取 API Key（Windows `api_key_in_env`）。 */
+  apiKeyInEnv: boolean
+  remoteServerTimeout: number
+  restSchedule: string
+  system: string
+  /** system.txt 的位置；与 Windows 版一样，提示词不写在 config.ini 里。 */
+  systemPath: string
+  maxOutput: number
+  /** 启动时把 QQ 摆到左上角。 */
+  autoPosition: boolean
+  /** 启动时扫描已存在的红点（否则只处理新出现的）。 */
+  scanExisting: boolean
+  /** 两次循环之间的间隔（毫秒）。 */
+  intervalMs: number
+  /** 指针移动是否使用 WindMouse 轨迹。 */
+  mouseSmoothMove: boolean
+  /** 内置模型数据集路径；相对 config 目录或项目 cwd。 */
+  datasetPath: string
+  imagesDir: string
+  configDir: string
+  configPath: string
+  extra: Record<string, unknown>
+}
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+
+/** Windows 版 system.txt 的默认提示词；文件缺失时回退到中性提示。 */
+export const DEFAULT_SYSTEM_PROMPT = (() => {
+  const candidates = [
+    path.resolve(HERE, '..', 'data', 'system.txt'),
+    path.resolve(process.cwd(), 'data', 'system.txt')
+  ]
+  for (const file of candidates) {
+    try { return fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim() } catch { /* next */ }
+  }
+  return '你是一个简洁、友善的 QQ 聊天助手。回答自然，不要输出多余的前缀或元信息。'
+})()
+
+export const DEFAULT_DATASET = 'data/datasetTiny.json'
+
+export const DEFAULTS: Omit<BotConfig, 'configDir' | 'configPath' | 'extra' | 'imagesDir' | 'systemPath'> = {
+  version: '1.5.21',
+  name: '',
+  width: 1285,
+  height: 720,
+  maxImageCount: 12,
+  modelName: 'qwen3.5:0.8b',
+  isVisionModel: true,
+  apiKey: '',
+  serverUrl: 'builtin',
+  withImage: false,
+  sendImagePossibility: 86,
+  atDetect: false,
+  sleep: 0,
+  autoFocusing: true,
+  remoteImages: true,
+  remoteAudios: false,
+  remoteFiles: false,
+  apiKeyInEnv: false,
+  remoteServerTimeout: 300,
+  restSchedule: 'None',
+  system: DEFAULT_SYSTEM_PROMPT,
+  maxOutput: 500,
+  autoPosition: true,
+  scanExisting: false,
+  intervalMs: 2000,
+  mouseSmoothMove: false,
+  datasetPath: DEFAULT_DATASET
+}
+
+function parseIni(text: string): Record<string, Record<string, string>> {
+  const result: Record<string, Record<string, string>> = {}
+  let section = ''
+  let lastKey: string | null = null
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    // 缩进行 = 上一个键的续行（system 这类多行提示词）。
+    if (/^\s/.test(raw) && section !== '' && lastKey !== null && line !== '') {
+      result[section]![lastKey] += `\n${line}`
+      continue
+    }
+    if (line === '' || line.startsWith(';') || line.startsWith('#')) continue
+    const header = /^\[(.+)]$/.exec(line)
+    if (header !== null) {
+      section = header[1]!.trim().toLowerCase()
+      result[section] ??= {}
+      lastKey = null
+      continue
+    }
+    const eq = line.indexOf('=')
+    if (eq === -1 || section === '') continue
+    lastKey = line.slice(0, eq).trim().toLowerCase()
+    result[section]![lastKey] = line.slice(eq + 1).trim()
+  }
+  return result
+}
+
+function stripComment(value: string): string {
+  return value.split(';', 1)[0]!.split('#', 1)[0]!.trim()
+}
+
+function textValue(section: Record<string, string> | undefined, key: string, fallback: string): string {
+  const value = section?.[key]
+  return value === undefined ? fallback : stripComment(value)
+}
+
+function rawValue(section: Record<string, string> | undefined, key: string, fallback: string): string {
+  const value = section?.[key]
+  return value === undefined ? fallback : value.trim()
+}
+
+function numberValue(section: Record<string, string> | undefined, key: string, fallback: number): number {
+  const value = Number(stripComment(section?.[key] ?? ''))
+  return Number.isFinite(value) ? value : fallback
+}
+
+function boolValue(section: Record<string, string> | undefined, key: string, fallback: boolean): boolean {
+  const value = stripComment(section?.[key] ?? '').toLowerCase()
+  if (value === 'true' || value === '1' || value === 'yes' || value === 'on') return true
+  if (value === 'false' || value === '0' || value === 'no' || value === 'off') return false
+  return fallback
+}
+
+function loadExtra(configDir: string): Record<string, unknown> {
+  const file = path.join(configDir, 'extra.json')
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {}
+  } catch {
+    return {}
+  }
+}
+
+export function loadConfig(configPath = 'config.ini'): BotConfig {
+  const absolute = path.resolve(configPath)
+  const configDir = path.dirname(absolute)
+  let ini: Record<string, Record<string, string>> = {}
+  try {
+    ini = parseIni(fs.readFileSync(absolute, 'utf8'))
+  } catch {
+    // 不存在就使用默认值
+  }
+  const g = ini.general ?? {}
+  const systemPath = path.join(configDir, 'system.txt')
+  let system = ''
+  try {
+    system = fs.readFileSync(systemPath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')
+  } catch {
+    // 兼容旧配置：system 曾内联在 config.ini 里。
+    system = rawValue(g, 'system', '')
+  }
+  if (system.trim() === '') system = DEFAULTS.system
+  return {
+    version: textValue(g, 'version', DEFAULTS.version),
+    name: textValue(g, 'name', DEFAULTS.name),
+    width: Math.max(1, Math.round(numberValue(g, 'width', DEFAULTS.width))),
+    height: Math.max(1, Math.round(numberValue(g, 'height', DEFAULTS.height))),
+    maxImageCount: Math.max(0, Math.round(numberValue(g, 'maximagecount', DEFAULTS.maxImageCount))),
+    modelName: textValue(g, 'modelname', DEFAULTS.modelName),
+    isVisionModel: boolValue(g, 'isvisionmodel', DEFAULTS.isVisionModel),
+    apiKey: boolValue(g, 'api_key_in_env', DEFAULTS.apiKeyInEnv)
+      ? (process.env.QQPILOT_LLM_API_KEY ?? '')
+      : textValue(g, 'api_key', DEFAULTS.apiKey),
+    serverUrl: textValue(g, 'server_url', DEFAULTS.serverUrl),
+    withImage: boolValue(g, 'withimage', DEFAULTS.withImage),
+    sendImagePossibility: Math.max(0, Math.round(numberValue(g, 'sendimagepossibility', DEFAULTS.sendImagePossibility))),
+    atDetect: boolValue(g, 'atdetect', DEFAULTS.atDetect),
+    sleep: Math.max(0, Math.round(numberValue(g, 'sleep', DEFAULTS.sleep))),
+    autoFocusing: boolValue(g, 'autofocusing', DEFAULTS.autoFocusing),
+    remoteImages: boolValue(g, 'remote_images', DEFAULTS.remoteImages),
+    remoteAudios: boolValue(g, 'remote_audios', DEFAULTS.remoteAudios),
+    remoteFiles: boolValue(g, 'remote_files', DEFAULTS.remoteFiles),
+    apiKeyInEnv: boolValue(g, 'api_key_in_env', DEFAULTS.apiKeyInEnv),
+    remoteServerTimeout: Math.max(1, Math.round(numberValue(g, 'remote_server_timeout', DEFAULTS.remoteServerTimeout))),
+    restSchedule: textValue(g, 'rest_schedule', DEFAULTS.restSchedule),
+    system,
+    systemPath,
+    maxOutput: Math.max(1, Math.round(numberValue(g, 'max_output', DEFAULTS.maxOutput))),
+    autoPosition: boolValue(g, 'auto_position', DEFAULTS.autoPosition),
+    scanExisting: boolValue(g, 'scan_existing', DEFAULTS.scanExisting),
+    intervalMs: Math.max(500, Math.round(numberValue(g, 'interval_ms', DEFAULTS.intervalMs))),
+    mouseSmoothMove: boolValue(g, 'mouse_smooth_move', DEFAULTS.mouseSmoothMove),
+    datasetPath: textValue(g, 'dataset_path', DEFAULTS.datasetPath),
+    imagesDir: path.join(configDir, 'Images'),
+    configDir,
+    configPath: absolute,
+    extra: loadExtra(configDir)
+  }
+}
+
+function formatValue(value: string | number | boolean): string {
+  if (typeof value === 'boolean') return value ? 'True' : 'False'
+  return String(value)
+}
+
+/** 写回 config.ini（设置页使用）；只写当前版本认识的字段。 */
+export function saveConfig(config: BotConfig, file = config.configPath): void {
+  const lines = [
+    '[general]',
+    `version = ${formatValue(config.version)}`,
+    `name = ${formatValue(config.name)}`,
+    `width = ${formatValue(config.width)}`,
+    `height = ${formatValue(config.height)}`,
+    `maximagecount = ${formatValue(config.maxImageCount)}`,
+    `modelname = ${formatValue(config.modelName)}`,
+    `isvisionmodel = ${formatValue(config.isVisionModel)}`,
+    `api_key = ${config.apiKeyInEnv ? '' : formatValue(config.apiKey)}`,
+    `server_url = ${formatValue(config.serverUrl)}`,
+    `withimage = ${formatValue(config.withImage)}`,
+    `sendimagepossibility = ${formatValue(config.sendImagePossibility)}`,
+    `atdetect = ${formatValue(config.atDetect)}`,
+    `sleep = ${formatValue(config.sleep)}`,
+    `autofocusing = ${formatValue(config.autoFocusing)}`,
+    `remote_images = ${formatValue(config.remoteImages)}`,
+    `remote_audios = ${formatValue(config.remoteAudios)}`,
+    `remote_files = ${formatValue(config.remoteFiles)}`,
+    `api_key_in_env = ${formatValue(config.apiKeyInEnv)}`,
+    `remote_server_timeout = ${formatValue(config.remoteServerTimeout)}`,
+    `rest_schedule = ${formatValue(config.restSchedule)}`,
+    `max_output = ${formatValue(config.maxOutput)}`,
+    `auto_position = ${formatValue(config.autoPosition)}`,
+    `scan_existing = ${formatValue(config.scanExisting)}`,
+    `interval_ms = ${formatValue(config.intervalMs)}`,
+    `mouse_smooth_move = ${formatValue(config.mouseSmoothMove)}`,
+    `dataset_path = ${formatValue(config.datasetPath)}`,
+    ''
+  ]
+  fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true })
+  fs.writeFileSync(file, lines.join('\n'), 'utf8')
+  // Windows 版把提示词单独放在 system.txt，配置文件里不写。
+  const systemPath = path.join(path.dirname(path.resolve(file)), 'system.txt')
+  const normalized = config.system.replace(/\r\n/g, '\n')
+  fs.writeFileSync(systemPath, normalized.endsWith('\n') ? normalized : `${normalized}\n`, 'utf8')
+}
+
+/** 写一份默认配置（首次运行/设置页初始化用）。 */
+export function writeDefaultConfig(file: string): void {
+  const absolute = path.resolve(file)
+  const config: BotConfig = {
+    ...DEFAULTS,
+    imagesDir: path.join(path.dirname(absolute), 'Images'),
+    configDir: path.dirname(absolute),
+    configPath: absolute,
+    systemPath: path.join(path.dirname(absolute), 'system.txt'),
+    extra: {}
+  }
+  saveConfig(config, absolute)
+}
