@@ -26,6 +26,7 @@ KDE Plasma Wayland / GNOME Wayland** 上验证。
   如需其他人设直接替换该文件或改 `dataset_path`）；
 - 设置界面：本地 Web 页面，读写配置、查看状态/日志、启动/停止、试运行；
 - 平滑鼠标：从 Windows 版 C++ WindMouse 移植，非 npm 废弃包；
+- 复制按钮：Windows `copy.png` 多尺度 SAD 模板匹配，失败回退连通域；
 - 节奏与输出：框选消息时长、tab 按下次数、模拟输出速度（逐字粘贴）、休息时间表；
 - token 累计、日志；
 - 远程 OCR 的 `get_chat_name`（Linux 复刻）；
@@ -122,6 +123,7 @@ src/
   answer.ts         builtin / OpenAI 兼容 / Ollama 请求
   builtin.ts        TinyLangJaccard（Windows 数据集）
   windmouse.ts      WindMouse 轨迹（C++ 移植）
+  template-match.ts Windows Vision.dll 风格的多尺度 SAD 模板匹配
   web/server.ts     设置界面 + 运行控制
   web/public/       设置页 HTML/CSS/JS（Fluent 2，fluent.css）
   data/system.txt   Windows 版默认提示词（安装时复制到配置目录）
@@ -151,7 +153,7 @@ npm test
 npm run typecheck
 ```
 
-当前 21 个单元测试全过；`--once --dry-run` 已用本地 mock LLM 在 GNOME
+当前 24 个单元测试全过；`--once --dry-run` 已用本地 mock LLM 在 GNOME
 Wayland 上跑通“红点 → 复制 5 条消息 → LLM → 不发送”链路。
 
 ## 已知边界

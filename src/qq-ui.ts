@@ -19,6 +19,7 @@ import { findQQWindow, sendFiles as sendFilesToQQ, sendImage as sendImageToQQ } 
 import { focusWindow, type WindowInfo } from './window.js'
 import { sleep } from './util.js'
 import { parseChatLog, type ChatContent } from './chat.js'
+import { findCopyTemplate } from './template-match.js'
 
 export interface QQSnapshot {
   shot: Screenshot
@@ -103,10 +104,12 @@ export async function focusQQ(): Promise<void> {
  * 在窗口截图中找多选工具栏的“复制”按钮。
  *
  * QQ 框选消息后会出现一排 6 个按钮（逐条转发/合并转发/保存/收藏/删除/复制）。
- * 复制是最右侧的深色图标组件；这里用“暗色连通域 + 面积/尺寸过滤 + 取最右”
- * 定位，不依赖固定分辨率，也不依赖模板图。
+ * 优先用 Windows 版 `copy.png` 做多尺度 SAD 模板匹配（对齐 Vision.dll），
+ * 匹配失败再用暗色连通域兜底。
  */
 function findCopyButton(image: PngImage): Point | null {
+  const template = findCopyTemplate(image)
+  if (template !== null) return { x: template.x, y: template.y }
   const threshold = 120
   const x0 = Math.floor(image.width * 0.55)
   const y0 = Math.floor(image.height * 0.70)

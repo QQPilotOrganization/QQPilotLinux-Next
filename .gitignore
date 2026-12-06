@@ -5,6 +5,7 @@ tmp/
 *.png
 !docs/evidence/*.png
 !src/web/public/FishCake.png
+!data/templates/*.png
 
 # 本地配置 / 用户数据，不入库
 /config.ini

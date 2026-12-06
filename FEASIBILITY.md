@@ -461,12 +461,12 @@ pixelScale = X根宽度 / 截图宽度        # 100% 时为 1，分数缩放可�
 | `wmctrl` / `left.sh` | X11 `ConfigureWindow`；Plasma Wayland XWayland 直接用 `wmctrl -e`；原生 Wayland 用 KWin `frameGeometry` / GNOME `MoveResize` | ✅ |
 | `pywebview` 设置界面 | 本地 Web + Fluent 2（已实现） | ✅ |
 | `tkinter` 悬浮窗 | Electron/Tauri 窗口或通知（未定） | ⏳ |
-| OpenCV 模板匹配 | 纯像素/颜色匹配，或 `@techstark/opencv-js`（WASM） | ⏳ 仅上传按钮等少数场景需要 |
+| 模板匹配 | Windows Vision.dll 的 SAD 平均绝对差；纯 TS 多尺度实现 | ✅ `copy.png` 已用于复制按钮，连通域兜底 |
 | `pyperclip` 图片/文件 | 同上，`image/png` / `text/uri-list` | ✅ |
 | `requests` / OpenAI SDK | `fetch` / `openai` npm 包 | ⏳ 业务层 |
 
-> 红点检测只做颜色 + 差分 + 连通域，不需要 OpenCV；只有“找上传按钮”这类模板匹配
-> 需要额外方案。第一版可以继续用相对坐标/颜色，把模板匹配后置。
+> 红点检测只做颜色 + 差分 + 连通域；复制按钮优先用 Windows `copy.png` 的多尺度 SAD 模板匹配，
+> 匹配失败再走暗色连通域，最后才是 `tab_times` / Ctrl+C 兜底。
 
 ### 7.3 PoC 模块
 
@@ -622,7 +622,7 @@ DISPLAY=:99 xdotool key ctrl+Return
 已验证：
 
 - `npm run typecheck` 通过；
-- `npm test` 21 个单测通过；
+- `npm test` 24 个单测通过；
 - `npm start -- --once --dry-run` 在 GNOME Wayland 上跑通
   「红点 → 点开 → 复制 5 条消息 → mock LLM → 不发送」；
 - `sendReply`、`upload_files` 在测试机器人会话真实发送成功；
@@ -638,6 +638,8 @@ DISPLAY=:99 xdotool key ctrl+Return
   `mouse_smooth_move`；不依赖已废弃的 npm 包；
 - 旧 Windows 节奏项：`scroll`（框选按住秒数）、`tab_times`（复制兜底 Tab 次数）、
   `simulate_output_speed`（逐字粘贴）已实现并进入 Fluent 设置页；
+- 复制按钮模板匹配：`src/template-match.ts` 按 Windows Vision.dll 的 SAD 算法实现，
+  使用 `data/templates/copy.png`，多尺度 + 深色反色；失败后回退连通域；
 - 移除 FishCake 默认人设、自动登录、OneBot/混合 API、Python 扩展入口；
 - 默认值尽量对齐 Windows 版 `Config::default`，提示词拆成独立 `system.txt`；
 - Windows 默认 `system.txt`（猫娘 neko）已放入 `data/system.txt`，安装时复制到配置目录；
