@@ -67,6 +67,9 @@ function applyConfig(payload) {
   $('height').value = config.height
   $('max-output').value = config.maxOutput
   $('interval').value = config.intervalMs
+  $('scroll').value = config.scroll
+  $('tab-times').value = config.tabTimes
+  $('simulate-output').checked = !!config.simulateOutputSpeed
   $('rest').value = config.restSchedule || 'None'
   $('system').value = config.system || ''
   $('dataset').value = config.datasetPath || 'data/datasetTiny.json'
@@ -134,6 +137,9 @@ function collect() {
     autoPosition: $('auto-position').checked,
     scanExisting: $('scan-existing').checked,
     intervalMs: Number($('interval').value),
+    scroll: Number($('scroll').value),
+    tabTimes: Number($('tab-times').value),
+    simulateOutputSpeed: $('simulate-output').checked,
     mouseSmoothMove: $('mouse-smooth').checked,
     datasetPath: $('dataset').value
   }

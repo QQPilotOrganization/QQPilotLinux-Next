@@ -223,6 +223,16 @@
             <label for="interval">循环间隔 (毫秒)</label>
             <input id="interval" type="number" min="500" step="500" inputmode="numeric">
           </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="scroll">框选消息时长</label>
+              <input id="scroll" type="number" min="0" max="60" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="tab-times">tab按下次数</label>
+              <input id="tab-times" type="number" min="0" max="64" inputmode="numeric">
+            </div>
+          </div>
           <div class="field">
             <label for="rest">休息时间表</label>
             <input id="rest" autocomplete="off" placeholder="None">
@@ -233,6 +243,10 @@
           <div class="field switch-row">
             <label class="switch-label" for="mouse-smooth">平滑鼠标移动</label>
             <label class="switch"><input id="mouse-smooth" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="simulate-output">模拟输出速度</label>
+            <label class="switch"><input id="simulate-output" type="checkbox"><span class="track"></span></label>
           </div>
           <div class="field switch-row">
             <label class="switch-label" for="auto-focusing">持续将窗口置于最前</label>

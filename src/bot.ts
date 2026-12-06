@@ -228,7 +228,7 @@ export class QQBot {
       } else {
         const snapshot = await captureQQ()
         try {
-          await sendReply(snapshot, text)
+          await sendReply(snapshot, text, { simulateOutputSpeed: this.config.simulateOutputSpeed })
         } finally {
           await disposeSnapshot(snapshot)
         }
@@ -291,7 +291,10 @@ export class QQBot {
       for (let attempt = 0; attempt < 2 && messages.length === 0; attempt += 1) {
         const fresh = await captureQQ()
         try {
-          const read = await readConversation(fresh, this.config.name)
+          const read = await readConversation(fresh, this.config.name, {
+            scroll: this.config.scroll,
+            tabTimes: this.config.tabTimes
+          })
           text = read.text
           messages = read.messages
         } finally {

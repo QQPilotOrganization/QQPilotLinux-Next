@@ -17,6 +17,9 @@ test('读取旧 config.ini 并忽略已移除字段', () => {
     'api_key = abc ; comment',
     'system = 你好；这里有分号 # 井号',
     'max_output = 42',
+    'scroll = 7',
+    'tab_times = 3',
+    'simulate_output_speed = True',
     'autologin = True',
     'forceollamaapi = True'
   ].join('\n'))
@@ -29,6 +32,9 @@ test('读取旧 config.ini 并忽略已移除字段', () => {
   assert.match(config.system, /分号/)
   assert.match(config.system, /井号/)
   assert.equal(config.maxOutput, 42)
+  assert.equal(config.scroll, 7)
+  assert.equal(config.tabTimes, 3)
+  assert.equal(config.simulateOutputSpeed, true)
   assert.equal(config.serverUrl, 'builtin')
   assert.equal(config.datasetPath, DEFAULT_DATASET)
   assert.equal(config.configDir, dir)
@@ -46,6 +52,9 @@ test('默认值对齐 Windows 版 Config::default', () => {
   assert.equal(DEFAULTS.remoteImages, true)
   assert.equal(DEFAULTS.remoteAudios, false)
   assert.equal(DEFAULTS.remoteFiles, false)
+  assert.equal(DEFAULTS.scroll, 1)
+  assert.equal(DEFAULTS.tabTimes, 8)
+  assert.equal(DEFAULTS.simulateOutputSpeed, false)
   assert.ok(DEFAULTS.system.includes('猫娘 neko'))
 })
 

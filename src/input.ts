@@ -155,11 +155,12 @@ export async function clickAt(x: number, y: number, count = 1, button: 1 | 2 | 3
 export async function dragMouse(
   from: { x: number; y: number },
   to: { x: number; y: number },
-  durationMs = 500
+  durationMs = 500,
+  holdMs = 120
 ): Promise<void> {
   if (!sessionInfo().xlib) throw new Error('当前会话没有 X 坐标空间，无法拖拽')
-  if (smoothMouse) await dragSmoothX11(from, to)
-  else await dragX11(from, to, durationMs)
+  if (smoothMouse) await dragSmoothX11(from, to, holdMs)
+  else await dragX11(from, to, durationMs, holdMs)
 }
 
 export async function scroll(direction: 'up' | 'down', clicks = 3): Promise<void> {

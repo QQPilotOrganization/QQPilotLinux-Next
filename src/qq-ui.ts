@@ -70,10 +70,16 @@ export async function clickScreenshotPoint(snapshot: QQSnapshot, point: Point, c
   await clickAt(physical.x, physical.y, count)
 }
 
-export async function dragScreenshot(snapshot: QQSnapshot, from: Point, to: Point, durationMs = 600): Promise<void> {
+export async function dragScreenshot(
+  snapshot: QQSnapshot,
+  from: Point,
+  to: Point,
+  durationMs = 600,
+  holdMs = 120
+): Promise<void> {
   const start = toPhysical(snapshot, from)
   const end = toPhysical(snapshot, to)
-  await dragMouse(start, end, durationMs)
+  await dragMouse(start, end, durationMs, holdMs)
 }
 
 /** 红点组件的截图坐标中心 -> 点击。 */
@@ -163,11 +169,19 @@ function findCopyButton(image: PngImage): Point | null {
   return { x: candidate.x + Math.round(candidate.width / 2), y: candidate.y + Math.round(candidate.height / 2) }
 }
 
-export async function copyConversationText(snapshot: QQSnapshot): Promise<string> {
+export interface CopyOptions {
+  /** Windows `scroll`：框选后按住鼠标的秒数。 */
+  scroll?: number
+  /** Windows `tab_times`：模板匹配失败后 Tab 的次数。 */
+  tabTimes?: number
+}
+
+export async function copyConversationText(snapshot: QQSnapshot, options: CopyOptions = {}): Promise<string> {
   // 先清空，避免框选/复制失败时读到上一轮的旧剪贴板。
   await writeText('')
   await sleep(120)
-  await dragScreenshot(snapshot, snapshot.layout.dragStart, snapshot.layout.dragEnd, 700)
+  const holdMs = options.scroll === undefined ? 120 : Math.max(0, Math.round(options.scroll * 1000))
+  await dragScreenshot(snapshot, snapshot.layout.dragStart, snapshot.layout.dragEnd, 700, holdMs)
   await sleep(550)
 
   // 框选后 QQ 弹出多选工具栏；点“复制”才是真正把聊天写进剪贴板。
@@ -193,6 +207,20 @@ export async function copyConversationText(snapshot: QQSnapshot): Promise<string
   }
   if (text.trim() !== '') return text
 
+  // Windows 的兜底路径：点击消息区，按 tab_times 次 Tab，再 Enter。
+  if ((options.tabTimes ?? 0) > 0) {
+    await clickScreenshotPoint(snapshot, snapshot.layout.conversationCenter)
+    await sleep(250)
+    for (let attempt = 0; attempt < options.tabTimes!; attempt += 1) {
+      await pressKey('tab')
+      await sleep(400)
+    }
+    await pressKey('enter')
+    await sleep(800)
+    text = await readText()
+    if (text.trim() !== '') return text
+  }
+
   // 兜底：部分版本支持直接 Ctrl+C
   await pressHotkey(['ctrl', 'c'])
   await sleep(600)
@@ -201,8 +229,12 @@ export async function copyConversationText(snapshot: QQSnapshot): Promise<string
 }
 
 /** 打开当前对话并复制，解析成 ChatContent。 */
-export async function readConversation(snapshot: QQSnapshot, selfName: string): Promise<{ text: string; messages: ChatContent[] }> {
-  const text = await copyConversationText(snapshot)
+export async function readConversation(
+  snapshot: QQSnapshot,
+  selfName: string,
+  options: CopyOptions = {}
+): Promise<{ text: string; messages: ChatContent[] }> {
+  const text = await copyConversationText(snapshot, options)
   return { text, messages: parseChatLog(text, selfName) }
 }
 
@@ -221,7 +253,15 @@ export async function focusInput(snapshot: QQSnapshot): Promise<void> {
  *   · `[[NEXT]]` 分成多条；
  *   · 每条内按 `\n` 拆行，逐行 Enter，最后一行 Ctrl+Enter。
  */
-export async function sendReply(snapshot: QQSnapshot, reply: string): Promise<void> {
+export interface SendReplyOptions {
+  simulateOutputSpeed?: boolean
+}
+
+export async function sendReply(
+  snapshot: QQSnapshot,
+  reply: string,
+  options: SendReplyOptions = {}
+): Promise<void> {
   await focusQQ()
   const segments = reply.split('[[NEXT]]')
   for (const segment of segments) {
@@ -231,11 +271,22 @@ export async function sendReply(snapshot: QQSnapshot, reply: string): Promise<vo
     for (let index = 0; index < lines.length; index += 1) {
       const line = lines[index]!
       if (line.trim() === '' && lines.length === 1) continue
-      await writeText(line)
-      await sleep(150)
-      await pressHotkey(['ctrl', 'v'])
-      // QQ 输入框重绘有延迟；0.6–0.9s 才出现是实测值，这里留足余量。
-      await sleep(1000)
+      if (options.simulateOutputSpeed === true) {
+        // 对齐 Windows 的逐字粘贴；每字之间留出输入框重绘时间。
+        for (const character of line) {
+          await writeText(character)
+          await sleep(100)
+          await pressHotkey(['ctrl', 'v'])
+          await sleep(120)
+        }
+        await sleep(300)
+      } else {
+        await writeText(line)
+        await sleep(150)
+        await pressHotkey(['ctrl', 'v'])
+        // QQ 输入框重绘有延迟；0.6–0.9s 才出现是实测值，这里留足余量。
+        await sleep(1000)
+      }
       if (index < lines.length - 1) {
         await pressKey('enter')
         await sleep(250)

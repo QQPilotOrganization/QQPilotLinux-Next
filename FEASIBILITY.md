@@ -535,6 +535,7 @@ src/
 | [`settings-ui.png`](docs/evidence/settings-ui.png) | Fluent 2 设置界面（状态页） |
 | [`settings-ui-model.png`](docs/evidence/settings-ui-model.png) | 模型与接口（builtin / Windows 数据集） |
 | [`settings-ui-system.png`](docs/evidence/settings-ui-system.png) | 提示文本（独立 system.txt） |
+| [`settings-ui-rhythm.png`](docs/evidence/settings-ui-rhythm.png) | 节奏与输出（旧 Windows 三项设置） |
 | [`settings-ui-plan.png`](docs/evidence/settings-ui-plan.png) | 运行计划 / 配置文件路径 |
 | [`settings-ui-dark.png`](docs/evidence/settings-ui-dark.png) | Fluent 2 深色主题 |
 | [`gnome-wayland-top-left.png`](docs/evidence/gnome-wayland-top-left.png) | 真实 GNOME Wayland：Window Calls 把 QQ 摆到逻辑 (0,0) |
@@ -635,6 +636,8 @@ DISPLAY=:99 xdotool key ctrl+Return
   可读写配置、查看状态/日志、连通性测试、重置计数、启动/停止/试运行；
 - 平滑鼠标：`src/windmouse.ts` 从 Windows `windmouse.cpp` 移植，输入层支持
   `mouse_smooth_move`；不依赖已废弃的 npm 包；
+- 旧 Windows 节奏项：`scroll`（框选按住秒数）、`tab_times`（复制兜底 Tab 次数）、
+  `simulate_output_speed`（逐字粘贴）已实现并进入 Fluent 设置页；
 - 移除 FishCake 默认人设、自动登录、OneBot/混合 API、Python 扩展入口；
 - 默认值尽量对齐 Windows 版 `Config::default`，提示词拆成独立 `system.txt`；
 - Windows 默认 `system.txt`（猫娘 neko）已放入 `data/system.txt`，安装时复制到配置目录；

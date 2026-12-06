@@ -10,5 +10,6 @@ tmp/
 /config.ini
 /system.txt
 /tokencount.txt
+/log.txt
 /extra.json
 /Images/

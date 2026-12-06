@@ -25,6 +25,12 @@ export interface BotConfig {
   withImage: boolean
   sendImagePossibility: number
   atDetect: boolean
+  /** 框选消息时长（秒），Windows `scroll`。 */
+  scroll: number
+  /** 模板匹配失败后按 Tab 的次数，Windows `tab_times`。 */
+  tabTimes: number
+  /** 模拟输出速度：逐字粘贴而不是整段粘贴。 */
+  simulateOutputSpeed: boolean
   /** 发送完消息后额外等待的秒数（Windows `sleep`）。 */
   sleep: number
   /** 是否每轮把 QQ 置前（Windows `autofocusing`）。 */
@@ -86,6 +92,9 @@ export const DEFAULTS: Omit<BotConfig, 'configDir' | 'configPath' | 'extra' | 'i
   withImage: false,
   sendImagePossibility: 86,
   atDetect: false,
+  scroll: 1,
+  tabTimes: 8,
+  simulateOutputSpeed: false,
   sleep: 0,
   autoFocusing: true,
   remoteImages: true,
@@ -200,6 +209,9 @@ export function loadConfig(configPath = 'config.ini'): BotConfig {
     withImage: boolValue(g, 'withimage', DEFAULTS.withImage),
     sendImagePossibility: Math.max(0, Math.round(numberValue(g, 'sendimagepossibility', DEFAULTS.sendImagePossibility))),
     atDetect: boolValue(g, 'atdetect', DEFAULTS.atDetect),
+    scroll: Math.max(0, Math.round(numberValue(g, 'scroll', DEFAULTS.scroll))),
+    tabTimes: Math.max(0, Math.round(numberValue(g, 'tab_times', DEFAULTS.tabTimes))),
+    simulateOutputSpeed: boolValue(g, 'simulate_output_speed', DEFAULTS.simulateOutputSpeed),
     sleep: Math.max(0, Math.round(numberValue(g, 'sleep', DEFAULTS.sleep))),
     autoFocusing: boolValue(g, 'autofocusing', DEFAULTS.autoFocusing),
     remoteImages: boolValue(g, 'remote_images', DEFAULTS.remoteImages),
@@ -244,6 +256,9 @@ export function saveConfig(config: BotConfig, file = config.configPath): void {
     `withimage = ${formatValue(config.withImage)}`,
     `sendimagepossibility = ${formatValue(config.sendImagePossibility)}`,
     `atdetect = ${formatValue(config.atDetect)}`,
+    `scroll = ${formatValue(config.scroll)}`,
+    `tab_times = ${formatValue(config.tabTimes)}`,
+    `simulate_output_speed = ${formatValue(config.simulateOutputSpeed)}`,
     `sleep = ${formatValue(config.sleep)}`,
     `autofocusing = ${formatValue(config.autoFocusing)}`,
     `remote_images = ${formatValue(config.remoteImages)}`,

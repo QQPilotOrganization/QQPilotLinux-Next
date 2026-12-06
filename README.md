@@ -26,7 +26,8 @@ KDE Plasma Wayland / GNOME Wayland** 上验证。
   如需其他人设直接替换该文件或改 `dataset_path`）；
 - 设置界面：本地 Web 页面，读写配置、查看状态/日志、启动/停止、试运行；
 - 平滑鼠标：从 Windows 版 C++ WindMouse 移植，非 npm 废弃包；
-- 休息时间表、token 累计、日志；
+- 节奏与输出：框选消息时长、tab 按下次数、模拟输出速度（逐字粘贴）、休息时间表；
+- token 累计、日志；
 - 远程 OCR 的 `get_chat_name`（Linux 复刻）；
 - `UploadFiles`（剪贴板文件 URI 版）；
 - 单元测试（聊天解析、红点、布局、配置）。
