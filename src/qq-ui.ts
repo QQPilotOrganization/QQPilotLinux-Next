@@ -172,7 +172,7 @@ function findCopyButton(image: PngImage): Point | null {
 export interface CopyOptions {
   /** Windows `scroll`：框选后按住鼠标的秒数。 */
   scroll?: number
-  /** Windows `tab_times`：模板匹配失败后 Tab 的次数。 */
+  /** Windows `tab_times`：复制按钮检测失败后 Tab 的次数。 */
   tabTimes?: number
 }
 

@@ -27,7 +27,7 @@ export interface BotConfig {
   atDetect: boolean
   /** 框选消息时长（秒），Windows `scroll`。 */
   scroll: number
-  /** 模板匹配失败后按 Tab 的次数，Windows `tab_times`。 */
+  /** 复制按钮检测失败后按 Tab 的次数，Windows `tab_times`。 */
   tabTimes: number
   /** 模拟输出速度：逐字粘贴而不是整段粘贴。 */
   simulateOutputSpeed: boolean
