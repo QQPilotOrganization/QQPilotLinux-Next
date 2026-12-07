@@ -622,7 +622,7 @@ DISPLAY=:99 xdotool key ctrl+Return
 已验证：
 
 - `npm run typecheck` 通过；
-- `npm test` 24 个单测通过；
+- `npm test` 27 个单测通过；
 - `npm start -- --once --dry-run` 在 GNOME Wayland 上跑通
   「红点 → 点开 → 复制 5 条消息 → mock LLM → 不发送」；
 - `sendReply`、`upload_files` 在测试机器人会话真实发送成功；
@@ -640,6 +640,10 @@ DISPLAY=:99 xdotool key ctrl+Return
   `simulate_output_speed`（逐字粘贴）已实现并进入 Fluent 设置页；
 - 复制按钮模板匹配：`src/template-match.ts` 按 Windows Vision.dll 的 SAD 算法实现，
   使用 `data/templates/copy.png`，多尺度 + 深色反色；失败后回退连通域；
+- 红点防抖：点击前 500ms 复检同一位置；精确色匹配失败才回落容差；
+- 聊天解析：对齐 Rust `parse_chat_log`，支持单独 `\r`；`--verbose` 打印原始剪贴板；
+- 发送完成后点击第一个聊天项离开当前会话，对应 Rust `go_back` 的简化版；
+- 无答案必定发图，有答案按概率发图。
 - 移除 FishCake 默认人设、自动登录、OneBot/混合 API、Python 扩展入口；
 - 默认值尽量对齐 Windows 版 `Config::default`，提示词拆成独立 `system.txt`；
 - Windows 默认 `system.txt`（猫娘 neko）已放入 `data/system.txt`，安装时复制到配置目录；

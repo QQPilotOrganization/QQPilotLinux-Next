@@ -8,8 +8,8 @@ KDE Plasma Wayland / GNOME Wayland** 上验证。
 
 ## 已实现
 
-- 自动回复主循环：截图 → 会话列表红点（基线差分 + 红色 + 连通域）→ 点开 →
-  框选消息 → 点「复制」→ 解析 → LLM → 发送；
+- 自动回复主循环：截图 → 会话列表红点（基线差分 + 精确红色 + 500ms 防抖）→ 点开 →
+  框选消息 → 模板匹配「复制」→ 解析 → LLM → 发送 → 回到聊天列表；
 - 窗口层：X11 / KDE KWin / GNOME Window Calls / XWayland 降级；
 - 截图：maim / spectacle / gnome-screenshot / grim；
 - 输入：XTEST 指针 + X11 `xdotool` 键盘 / Wayland `kimetra`(uinput) 键盘；
@@ -22,6 +22,7 @@ KDE Plasma Wayland / GNOME Wayland** 上验证。
   兼容旧 `config.ini`（忽略已移除字段），支持 `extra.json`；
 - 提示词：与 Windows 一样独立为 `system.txt`（默认 `data/system.txt`，安装时复制到配置目录），
   `config.ini` 不再内联；
+- 没有答案时必定发送图片；有答案时按 `sendimagepossibility` 概率发送；
 - 内置数据集：`data/datasetTiny.json`（Windows 版，2954 条；内容自带 neko 问答，
   如需其他人设直接替换该文件或改 `dataset_path`）；
 - 设置界面：本地 Web 页面，读写配置、查看状态/日志、启动/停止、试运行；
@@ -119,7 +120,7 @@ src/
   main.ts           CLI 入口
   bot.ts            自动回复主循环 / 状态
   config.ts         config.ini + system.txt + extra.json
-  chat.ts           聊天记录解析（含 <img> 路径）
+  chat.ts           聊天记录解析（对齐 Rust conversation.rs，含单 \r 换行）
   answer.ts         builtin / OpenAI 兼容 / Ollama 请求
   builtin.ts        TinyLangJaccard（Windows 数据集）
   windmouse.ts      WindMouse 轨迹（C++ 移植）
@@ -127,10 +128,11 @@ src/
   web/server.ts     设置界面 + 运行控制
   web/public/       设置页 HTML/CSS/JS（Fluent 2，fluent.css）
   data/system.txt   Windows 版默认提示词（安装时复制到配置目录）
+  data/templates/    Windows copy.png 等模板
   layout.ts         窗口内相对坐标（2240×1260 基准，按实际截图缩放）
   qq-ui.ts          截图、点击、框选、复制、发送
   qq.ts             QQ 高层动作 / 左上角摆放
-  red-dot.ts        红点差分/连通域
+  red-dot.ts        红点差分/精确色/连通域
   capture.ts        合成器截图 + 裁剪 + pixelScale
   clipboard.ts      文字/图片/文件 URI
   input.ts          XTEST 指针 + xdotool/uinput 键盘
@@ -153,7 +155,7 @@ npm test
 npm run typecheck
 ```
 
-当前 24 个单元测试全过；`--once --dry-run` 已用本地 mock LLM 在 GNOME
+当前 27 个单元测试全过；`--once --dry-run` 已用本地 mock LLM 在 GNOME
 Wayland 上跑通“红点 → 复制 5 条消息 → LLM → 不发送”链路。
 
 ## 已知边界

@@ -33,3 +33,17 @@ test('Windows file:/// 路径归一化', () => {
   assert.ok(imagePaths[0]!.includes('D:'))
   assert.ok(imagePaths[0]!.includes('a b.jpg'))
 })
+
+test('单独 CR 也切分消息，空白行被跳过', () => {
+  const sample = ' Alice : 11-25 08:10:36 \r第一行\r   \r第二行\r\rBob: 11-25 08:11:00\r好'
+  const messages = parseChatLog(sample, 'Bob')
+  assert.equal(messages.length, 2)
+  assert.equal(messages[0]!.username, ' Alice ')
+  assert.equal(messages[0]!.text, '第一行\n第二行')
+  assert.equal(messages[1]!.ownByMyself, true)
+})
+
+test('非 file:// 图片 src 也保留路径', () => {
+  const { imagePaths } = extractImagePaths('<img src="/tmp/a.png">')
+  assert.deepEqual(imagePaths, ['/tmp/a.png'])
+})

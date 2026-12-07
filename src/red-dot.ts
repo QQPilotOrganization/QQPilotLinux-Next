@@ -93,8 +93,26 @@ export function findNewRedComponents(
   return componentsFromMask(mask, width, height, minArea)
 }
 
-/** 只按颜色找红色连通域（启动时扫描已存在红点）。 */
+/**
+ * 只按颜色找红色连通域（启动时扫描已存在红点）。
+ *
+ * 优先逐像素精确匹配 Windows `containsRedDot` 的目标色 RGB(247,76,48)；
+ * 精确匹配不到时，才退回带容差的 dsh 颜色扫描，兼容抗锯齿/色彩管理偏差。
+ */
 export function findRedComponents(image: PngImage, options: { minArea?: number; colorTolerance?: number } = {}): RedComponent[] {
+  const minArea = Math.max(1, Math.round(options.minArea ?? 20))
+  const exact = new Uint8Array(image.width * image.height)
+  for (let y = 0; y < image.height; y += 1) {
+    for (let x = 0; x < image.width; x += 1) {
+      const index = (y * image.width + x) * 4
+      if (image.data[index] === TARGET[0] && image.data[index + 1] === TARGET[1] && image.data[index + 2] === TARGET[2]) {
+        exact[y * image.width + x] = 1
+      }
+    }
+  }
+  const exactComponents = componentsFromMask(exact, image.width, image.height, minArea)
+  if (exactComponents.length > 0) return exactComponents
+
   const blank: PngImage = { width: image.width, height: image.height, data: Buffer.alloc(image.width * image.height * 4) }
   return findNewRedComponents(blank, image, { ...options, changeThreshold: 1 })
 }

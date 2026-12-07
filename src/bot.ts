@@ -19,6 +19,7 @@ import { QQLayout, type Rect } from './layout.js'
 import {
   captureQQ,
   clickRedComponent,
+  clickScreenshotPoint,
   disposeSnapshot,
   focusQQ,
   readConversation,
@@ -185,7 +186,6 @@ export class QQBot {
     this.baseline = this.cropRegion(snapshot, rect)
     this.baselineRect = rect
   }
-
   private findRed(snapshot: QQSnapshot, initialScan: boolean): RedComponent | null {
     const rect = this.redRegion(snapshot)
     const current = this.cropRegion(snapshot, rect)
@@ -203,9 +203,10 @@ export class QQBot {
     return pickRedComponent(components)
   }
 
-  private async maybeRandomImage(): Promise<void> {
-    if (!this.config.withImage || this.config.sendImagePossibility <= 0) return
-    if (Math.random() * 100 >= this.config.sendImagePossibility) return
+  private async maybeRandomImage(force = false): Promise<void> {
+    if (!this.config.withImage) return
+    if (!force && this.config.sendImagePossibility <= 0) return
+    if (!force && Math.random() * 100 >= this.config.sendImagePossibility) return
     let files: string[] = []
     try {
       files = fs.readdirSync(this.config.imagesDir).filter((file) => /\.(png|jpe?g|gif|webp)$/i.test(file))
@@ -215,7 +216,7 @@ export class QQBot {
     }
     if (files.length === 0) return
     const file = path.join(this.config.imagesDir, files[Math.floor(Math.random() * files.length)]!)
-    this.logger.info(`按概率发送图片：${file}`)
+    this.logger.info(force ? `没有生成答案，必定发送图片：${file}` : `按概率发送图片：${file}`)
     await sendImageFile(file)
   }
 
@@ -251,7 +252,8 @@ export class QQBot {
       this.logger.info(`发送文件附件：${files.join(', ')}`)
       if (!this.options.dryRun) await sendFiles(files)
     }
-    if (text !== '') await this.maybeRandomImage()
+    // 没有生成答案时必定发一张图；已生成答案时按 sendimagepossibility 概率发。
+    await this.maybeRandomImage(text === '')
   }
 
   /** 跑一轮；返回本轮是否真的处理了消息。 */
@@ -281,6 +283,31 @@ export class QQBot {
       }
       this.setPhase('detected')
       this.logger.info(`发现红点：${component.width}×${component.height} area=${component.area}`)
+      // Windows 版在点击前会再检查一次红点（防抖），避免列表动画/瞬时红点误触。
+      await this.pause(500)
+      try {
+        const verify = await captureQQ()
+        try {
+          const verifyRegion = this.redRegion(verify)
+          const verifyComponents = findRedComponents(this.cropRegion(verify, verifyRegion), { minArea: 20 })
+          const centerX = component.x + component.width / 2
+          const centerY = component.y + component.height / 2
+          const stillThere = verifyComponents.some((item) =>
+            Math.abs(item.x + item.width / 2 - centerX) < 12
+            && Math.abs(item.y + item.height / 2 - centerY) < 12
+          )
+          if (!stillThere) {
+            this.logger.info('红点防抖：复检时红点已消失，跳过')
+            this.updateBaseline(verify)
+            this.setPhase('idle')
+            return false
+          }
+        } finally {
+          await disposeSnapshot(verify)
+        }
+      } catch (error) {
+        this.logger.warn(`红点防抖截图失败，继续：${error instanceof Error ? error.message : String(error)}`)
+      }
       await clickRedComponent(snapshot, component, this.redRegion(snapshot))
       await this.pause(1200)
 
@@ -302,6 +329,8 @@ export class QQBot {
         }
         if (messages.length === 0) await this.pause(1200)
       }
+      // 对齐 Rust conversation.rs::parse_chat_log；原始剪贴板在 --verbose 下会打印。
+      this.logger.debug(`剪贴板原文（${text.length} 字）：${JSON.stringify(text)}`)
       // 私聊复制出来的两边都显示联系人名；用最近发过的文本把自己那侧标记回来，
       // 避免模型把自己的回复当成用户输入。
       for (const message of messages) {
@@ -332,6 +361,10 @@ export class QQBot {
       if (result.reasoning !== null) this.logger.debug(`思考：${result.reasoning.slice(0, 200)}`)
       this.setPhase('sending')
       await this.sendAnswer(result)
+
+      // 发送完成后回到聊天列表，避免下一轮把当前会话当成新会话。
+      await this.leaveConversation()
+
       // 发送后重新抓一帧做基线，避免把本轮红点/列表变化当新消息。
       const after = await captureQQ()
       try {
@@ -349,6 +382,22 @@ export class QQBot {
       return false
     } finally {
       if (snapshot !== null) await disposeSnapshot(snapshot)
+    }
+  }
+
+  /** 对应 Rust go_back 的简化版：点击第一个聊天栏，离开当前会话。 */
+  private async leaveConversation(): Promise<void> {
+    try {
+      await this.pause(200)
+      const snapshot = await captureQQ()
+      try {
+        await clickScreenshotPoint(snapshot, snapshot.layout.firstChat)
+      } finally {
+        await disposeSnapshot(snapshot)
+      }
+      await this.pause(400)
+    } catch (error) {
+      this.logger.warn(`退出当前会话失败：${error instanceof Error ? error.message : String(error)}`)
     }
   }
 

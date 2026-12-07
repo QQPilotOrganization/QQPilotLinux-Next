@@ -235,6 +235,8 @@ export async function moveWindow(
 }
 
 export async function screenScale(): Promise<number> {
+  // X11 的 Xroot 坐标和截图都是像素，没有合成器逻辑缩放；这里返回 1。
+  // Wayland 才需要从 KWin/GNOME 查询逻辑→物理比例。
   const backend = await detectWindowBackend()
   if (backend === 'kwin') return kwinScale()
   if (backend === 'gnome') return gnomeScale()

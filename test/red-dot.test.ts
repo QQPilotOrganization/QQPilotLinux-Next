@@ -54,3 +54,19 @@ test('frameChangedRatio 对相同帧为 0', () => {
   const image = blank(10, 10)
   assert.equal(frameChangedRatio(image, image), 0)
 })
+
+test('精确色没有命中时回落容差扫描', () => {
+  const image = blank(40, 40)
+  for (let row = 10; row < 18; row += 1) {
+    for (let col = 10; col < 18; col += 1) {
+      const index = (row * image.width + col) * 4
+      image.data[index] = 240
+      image.data[index + 1] = 70
+      image.data[index + 2] = 45
+      image.data[index + 3] = 255
+    }
+  }
+  const components = findRedComponents(image, { minArea: 10 })
+  assert.equal(components.length, 1)
+  assert.equal(components[0]!.x, 10)
+})

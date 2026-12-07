@@ -91,7 +91,7 @@ export async function getChatName(options: GetChatNameOptions = {}): Promise<Get
   const scale = number(config.general?.scale, 1)
   const pixelWidth = width * scale
   const pixelHeight = height * scale
-
+  //getChatName2_Dbg.ini:调试用ini
   const ocr = await readIni(options.ocrConfigPath ?? 'getChatName2_Dbg.ini')
   const model = ocr.general?.modelname ?? ocr.general?.model ?? ''
   const serverUrl = ocr.general?.serverurl ?? ''

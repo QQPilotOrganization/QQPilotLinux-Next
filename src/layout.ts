@@ -103,6 +103,15 @@ export class QQLayout {
     }
   }
 
+  /** 聊天列表第一个会话（用于发送后退出会话/回到列表）。 */
+  get firstChat(): Point {
+    const rect = this.chatList
+    return {
+      x: rect.x + Math.round(rect.width * 0.5),
+      y: rect.y + Math.round(rect.height * 0.10)
+    }
+  }
+
   /** 框选起点：会话区右下角、最后一条消息内部（不要落到输入框/空白）。 */
   get dragStart(): Point {
     const rect = this.conversation

@@ -54,7 +54,10 @@ export async function captureQQ(): Promise<QQSnapshot> {
   }
   const fullImage = decodePng(shot.data)
   const windowImage = cropImage(fullImage, rect)
-  return { shot, window, ratio, rect, layout: new QQLayout(rect), fullImage, windowImage }
+  const snapshot: QQSnapshot = { shot, window, ratio, rect, layout: new QQLayout(rect), fullImage, windowImage }
+  // 调试开关：QQPILOT_DEBUG_SCREENSHOT=1 时把窗口图写到 screenshot.png。
+  if (process.env.QQPILOT_DEBUG_SCREENSHOT === '1') await saveWindowImage(snapshot, 'screenshot.png')
+  return snapshot
 }
 
 export async function disposeSnapshot(snapshot: QQSnapshot): Promise<void> {

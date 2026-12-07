@@ -10,6 +10,10 @@
 
 import path from 'node:path'
 
+/**
+ * 对齐 Rust `conversation.rs::parse_chat_log`。
+ * 调试时设置 `--verbose`，bot 会打印原始剪贴板，便于核对 Win/Linux 的复制结构。
+ */
 export interface ChatContent {
   username: string
   imagePaths: string[]
@@ -21,9 +25,10 @@ export interface ChatContent {
 const HEADER = /^(.+?):\s+(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})$/
 const IMG_TAG = /<img\s+[^>]*?src\s*=\s*['"]([^'"]+)['"][^>]*>/gi
 
-function normalizeFilePath(src: string): string | null {
-  if (!src.startsWith('file://')) return null
-  let filePath = src.slice('file://'.length)
+function normalizeFilePath(src: string): string {
+  let filePath = src
+  // 对齐 Rust process_path：file:// 只是可选前缀，不是 file:// 的路径也保留。
+  if (/^file:\/\//i.test(filePath)) filePath = filePath.slice(7)
   // Windows 风格 file:///D:/... -> D:/...
   if (/^\/[A-Za-z]:/.test(filePath)) filePath = filePath.slice(1)
   try {
@@ -31,7 +36,31 @@ function normalizeFilePath(src: string): string | null {
   } catch {
     // 保留原样
   }
-  return path.normalize(filePath)
+  // Rust 在 Linux 上把 / 和 \ 都统一成 MAIN_SEPARATOR。
+  return filePath.replace(/[\\/]/g, path.sep)
+}
+
+/** 对齐 Rust conversation.rs 的 split_lines：单独 \r 也算换行。 */
+function splitLines(text: string): string[] {
+  const lines: string[] = []
+  let start = 0
+  let index = 0
+  while (index < text.length) {
+    const char = text[index]
+    if (char === '\r') {
+      lines.push(text.slice(start, index))
+      index += text[index + 1] === '\n' ? 2 : 1
+      start = index
+    } else if (char === '\n') {
+      lines.push(text.slice(start, index))
+      index += 1
+      start = index
+    } else {
+      index += 1
+    }
+  }
+  lines.push(text.slice(start))
+  return lines
 }
 
 export function extractImagePaths(text: string): { imagePaths: string[]; cleanText: string } {
@@ -45,12 +74,12 @@ export function extractImagePaths(text: string): { imagePaths: string[]; cleanTe
 }
 
 export function parseChatLog(chat: string, selfName: string): ChatContent[] {
-  const lines = chat.split(/\r?\n/)
+  const lines = splitLines(chat)
   const messages: ChatContent[] = []
   let index = 0
   while (index < lines.length) {
     const line = (lines[index] ?? '').trimEnd()
-    if (line === '') {
+    if (line.trim() === '') {
       index += 1
       continue
     }
@@ -59,13 +88,13 @@ export function parseChatLog(chat: string, selfName: string): ChatContent[] {
       index += 1
       continue
     }
-    const username = header[1]!.trim()
+    const username = header[1]!
     const time = header[2]!
     index += 1
     const contentLines: string[] = []
     while (index < lines.length) {
       const next = (lines[index] ?? '').trimEnd()
-      if (next === '') {
+      if (next.trim() === '') {
         index += 1
         continue
       }
