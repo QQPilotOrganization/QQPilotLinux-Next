@@ -30,6 +30,8 @@ const ABS = {
   exitConversation: [367, 228, 398, 261],
   sendImage: [663, 917, 707, 961],
   copyButton: [1698, 1028, 1750, 1073],
+  copyButtonPossible: [640, 910, 1923, 1260],
+  recordingAudioPossible: [579, 849, 996, 995],
   atPlace: [108, 160, 273, 1259],
   uploadImagePossible: [546, 885, 1330, 1073]
 } as const
@@ -77,6 +79,16 @@ export class QQLayout {
 
   get copyButton(): Rect {
     return this.rect(relRect(ABS.copyButton))
+  }
+
+  /** Windows `copy_button_possible`：复制按钮/多选工具栏的大致区域。 */
+  get copyButtonPossible(): Rect {
+    return this.rect(relRect(ABS.copyButtonPossible))
+  }
+
+  /** Windows `recording_audio_possible`（仅 remote_audios 时使用）。 */
+  get recordingAudioPossible(): Rect {
+    return this.rect(relRect(ABS.recordingAudioPossible))
   }
 
   get uploadImagePossible(): Rect {

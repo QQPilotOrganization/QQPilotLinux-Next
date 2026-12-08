@@ -42,6 +42,7 @@ function help(): void {
 选项:
   --config <path>      config.ini（width/height/scale），默认 ./config.ini
   --ocr <path>         getChatName2_Dbg.ini / getChatName.ini，默认 ./getChatName2_Dbg.ini
+                       支持 api=cc（Chat Completion）或 api=umiocr（本机 Umi-OCR）
   --screenshot <path>  用已有截图，不现场抓屏
   --out <path>         保存实际裁剪图
   --left [w] [h]       先把 QQ 摆到左上角（默认用 config 的 width/height）
@@ -56,7 +57,12 @@ async function main(): Promise<void> {
     return
   }
   const configPath = value('--config') ?? firstExisting(['config.ini', '../QQPilot/get_chat_name2/config.ini'])
-  const ocrPath = value('--ocr') ?? firstExisting(['getChatName2_Dbg.ini', '../getChatName2_Dbg.ini'])
+  const ocrPath = value('--ocr') ?? firstExisting([
+    'getChatName2_Dbg.ini',
+    '../getChatName2_Dbg.ini',
+    'getChatName.ini',
+    '../QQPilot/get_chat_name2/getChatName.ini'
+  ])
   const screenshotPath = value('--screenshot')
   const out = value('--out')
   if (flag('--left')) {
@@ -73,6 +79,7 @@ async function main(): Promise<void> {
       name: result.name,
       model: result.model,
       serverUrl: result.serverUrl,
+      api: result.api,
       cropRect: result.cropRect,
       screenshot: { width: result.screenshotWidth, height: result.screenshotHeight }
     }, null, 2))

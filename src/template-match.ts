@@ -91,11 +91,11 @@ function scoreAt(image: GrayImage, template: GrayImage, x: number, y: number, th
   return total / (template.width * template.height)
 }
 
-function loadTemplate(): GrayImage | null {
+function loadTemplate(name: string): GrayImage | null {
   const candidates = [
-    path.resolve(HERE, '..', 'data', 'templates', 'copy.png'),
-    path.resolve(process.cwd(), 'data', 'templates', 'copy.png'),
-    path.resolve(process.cwd(), 'copy.png')
+    path.resolve(HERE, '..', 'data', 'templates', name),
+    path.resolve(process.cwd(), 'data', 'templates', name),
+    path.resolve(process.cwd(), name)
   ]
   for (const file of candidates) {
     try {
@@ -106,19 +106,23 @@ function loadTemplate(): GrayImage | null {
   return null
 }
 
-let cachedTemplate: GrayImage | null | undefined
+const templateCache = new Map<string, GrayImage | null>()
 
-function copyTemplate(): GrayImage | null {
-  if (cachedTemplate === undefined) cachedTemplate = loadTemplate()
-  return cachedTemplate
+function templateFor(name: string): GrayImage | null {
+  if (!templateCache.has(name)) templateCache.set(name, loadTemplate(name))
+  return templateCache.get(name) ?? null
 }
 
 /**
  * 找「复制」模板。坐标是传入 image 的像素坐标（即截图坐标），中心点。
  * 找不到返回 null，由调用方回退到连通域/坐标兜底。
  */
-export function findCopyTemplate(image: PngImage, options: TemplateMatchOptions = {}): TemplatePoint | null {
-  const template = copyTemplate()
+export function findTemplate(
+  image: PngImage,
+  templateName: string,
+  options: TemplateMatchOptions = {}
+): TemplatePoint | null {
+  const template = templateFor(templateName)
   if (template === null) return null
   const threshold = options.threshold ?? 30
   const region = options.region ?? {
@@ -200,4 +204,10 @@ export function findCopyTemplate(image: PngImage, options: TemplateMatchOptions 
     score: refined.score,
     scale: refined.scale
   }
+}
+
+
+/** Windows copy.png：复制按钮。 */
+export function findCopyTemplate(image: PngImage, options: TemplateMatchOptions = {}): TemplatePoint | null {
+  return findTemplate(image, 'copy.png', options)
 }

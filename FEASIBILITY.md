@@ -622,7 +622,7 @@ DISPLAY=:99 xdotool key ctrl+Return
 已验证：
 
 - `npm run typecheck` 通过；
-- `npm test` 27 个单测通过；
+- `npm test` 31 个单测通过；
 - `npm start -- --once --dry-run` 在 GNOME Wayland 上跑通
   「红点 → 点开 → 复制 5 条消息 → mock LLM → 不发送」；
 - `sendReply`、`upload_files` 在测试机器人会话真实发送成功；

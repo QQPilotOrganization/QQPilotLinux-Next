@@ -23,6 +23,7 @@ KDE Plasma Wayland / GNOME Wayland** 上验证。
 - 提示词：与 Windows 一样独立为 `system.txt`（默认 `data/system.txt`，安装时复制到配置目录），
   `config.ini` 不再内联；
 - 没有答案时必定发送图片；有答案时按 `sendimagepossibility` 概率发送；
+- 同步 Windows 上游 `3b3e8d2`：`max_output` 分条发送、`send_log`、空答案图片开关、Umi-OCR、完整 `go_back`；见 [UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md)；
 - 内置数据集：`data/datasetTiny.json`（Windows 版，2954 条；内容自带 neko 问答，
   如需其他人设直接替换该文件或改 `dataset_path`）；
 - 设置界面：本地 Web 页面，读写配置、查看状态/日志、启动/停止、试运行；
@@ -94,7 +95,9 @@ npm run get-chat-name -- \
 - 需要 QQ 在 `(0,0)` 且窗口尺寸与 config 的 `width/height/scale` 匹配；
   `--left` 会先尝试摆窗口；
 - `getChatName2_Dbg.ini` 只提供 OCR 模型，**还需要**匹配的 `config.ini`；
-- 输出是模型原始结果，偶发全角/半角或“分页”噪声，上层应取标题行归一化。
+- 输出是模型原始结果，偶发全角/半角或“分页”噪声，上层应取标题行归一化；
+- `getChatName.ini` 支持 `api=cc`（默认，Chat Completion）和 `api=umiocr`
+  （本机 Umi-OCR，`serverUrl` 可写 `http://localhost:1224`，可选 `ocrLanguage`）。
 
 也可直接运行 shell 入口：
 
@@ -155,7 +158,7 @@ npm test
 npm run typecheck
 ```
 
-当前 27 个单元测试全过；`--once --dry-run` 已用本地 mock LLM 在 GNOME
+当前 31 个单元测试全过；`--once --dry-run` 已用本地 mock LLM 在 GNOME
 Wayland 上跑通“红点 → 复制 5 条消息 → LLM → 不发送”链路。
 
 ## 已知边界

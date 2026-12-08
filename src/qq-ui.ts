@@ -261,6 +261,29 @@ export async function focusInput(snapshot: QQSnapshot): Promise<void> {
  */
 export interface SendReplyOptions {
   simulateOutputSpeed?: boolean
+  /** 每条消息的最大字符数；与 Windows 的 max_output 一致。 */
+  maxOutput?: number
+}
+
+/** 对齐 Rust split_into_messages：先按 [[NEXT]] 分段，再按 max_output 切块。 */
+export function splitReplyMessages(text: string, maxOutput: number): string[] {
+  const limit = Math.max(1, Math.floor(maxOutput))
+  const messages: string[] = []
+  for (const segment of text.split('[[NEXT]]')) {
+    let current = ''
+    let count = 0
+    for (const character of segment) {
+      if (count === limit) {
+        messages.push(current)
+        current = ''
+        count = 0
+      }
+      current += character
+      count += 1
+    }
+    if (current !== '') messages.push(current)
+  }
+  return messages
 }
 
 export async function sendReply(
@@ -269,9 +292,9 @@ export async function sendReply(
   options: SendReplyOptions = {}
 ): Promise<void> {
   await focusQQ()
-  const segments = reply.split('[[NEXT]]')
-  for (const segment of segments) {
-    const lines = segment.split('\n')
+  const messages = splitReplyMessages(reply, options.maxOutput ?? Number.MAX_SAFE_INTEGER)
+  for (const message of messages) {
+    const lines = message.split('\n')
     if (lines.length === 0) continue
     await focusInput(snapshot)
     for (let index = 0; index < lines.length; index += 1) {

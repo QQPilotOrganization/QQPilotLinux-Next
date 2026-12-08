@@ -39,6 +39,10 @@ export interface BotConfig {
   remoteImages: boolean
   remoteAudios: boolean
   remoteFiles: boolean
+  /** 回答为空时是否仍按图片概率发图（Windows `upload_image_when_answer_is_none`）。 */
+  uploadImageWhenAnswerIsNone: boolean
+  /** 是否把本次运行日志附加到回复里（Windows `send_log`）。 */
+  sendLog: boolean
   /** 从 QQPILOT_LLM_API_KEY 读取 API Key（Windows `api_key_in_env`）。 */
   apiKeyInEnv: boolean
   remoteServerTimeout: number
@@ -100,6 +104,8 @@ export const DEFAULTS: Omit<BotConfig, 'configDir' | 'configPath' | 'extra' | 'i
   remoteImages: true,
   remoteAudios: false,
   remoteFiles: false,
+  uploadImageWhenAnswerIsNone: true,
+  sendLog: false,
   apiKeyInEnv: false,
   remoteServerTimeout: 300,
   restSchedule: 'None',
@@ -217,6 +223,8 @@ export function loadConfig(configPath = 'config.ini'): BotConfig {
     remoteImages: boolValue(g, 'remote_images', DEFAULTS.remoteImages),
     remoteAudios: boolValue(g, 'remote_audios', DEFAULTS.remoteAudios),
     remoteFiles: boolValue(g, 'remote_files', DEFAULTS.remoteFiles),
+    uploadImageWhenAnswerIsNone: boolValue(g, 'upload_image_when_answer_is_none', DEFAULTS.uploadImageWhenAnswerIsNone),
+    sendLog: boolValue(g, 'send_log', DEFAULTS.sendLog),
     apiKeyInEnv: boolValue(g, 'api_key_in_env', DEFAULTS.apiKeyInEnv),
     remoteServerTimeout: Math.max(1, Math.round(numberValue(g, 'remote_server_timeout', DEFAULTS.remoteServerTimeout))),
     restSchedule: textValue(g, 'rest_schedule', DEFAULTS.restSchedule),
@@ -264,6 +272,8 @@ export function saveConfig(config: BotConfig, file = config.configPath): void {
     `remote_images = ${formatValue(config.remoteImages)}`,
     `remote_audios = ${formatValue(config.remoteAudios)}`,
     `remote_files = ${formatValue(config.remoteFiles)}`,
+    `upload_image_when_answer_is_none = ${formatValue(config.uploadImageWhenAnswerIsNone)}`,
+    `send_log = ${formatValue(config.sendLog)}`,
     `api_key_in_env = ${formatValue(config.apiKeyInEnv)}`,
     `remote_server_timeout = ${formatValue(config.remoteServerTimeout)}`,
     `rest_schedule = ${formatValue(config.restSchedule)}`,

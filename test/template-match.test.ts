@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
 import { PNG } from 'pngjs'
-import { findCopyTemplate } from '../src/template-match.js'
+import { findCopyTemplate, findTemplate } from '../src/template-match.js'
 import type { PngImage } from '../src/red-dot.js'
 
 function image(width: number, height: number): PngImage {
@@ -51,4 +51,16 @@ test('深色截图自动反色后仍能命中 Windows 模板', () => {
   const point = findCopyTemplate(canvas)
   assert.ok(point !== null)
   assert.ok(Math.abs(point.x - (900 + template.width / 2)) <= 2)
+})
+
+test('上传图片/录音模板能正常加载', () => {
+  for (const name of ['uploadImage.png', 'recording.png']) {
+    const png = PNG.sync.read(fs.readFileSync(`data/templates/${name}`))
+    const template: PngImage = { width: png.width, height: png.height, data: png.data }
+    const canvas = image(1280, 720)
+    paste(canvas, template, 800, 560)
+    const point = findTemplate(canvas, name)
+    assert.ok(point !== null, name)
+    assert.ok(Math.abs(point.x - (800 + template.width / 2)) <= 2)
+  }
 })

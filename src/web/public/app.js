@@ -82,6 +82,8 @@ function applyConfig(payload) {
   $('with-image').checked = !!config.withImage
   $('image-chance').value = config.sendImagePossibility
   $('at-detect').checked = !!config.atDetect
+  $('image-on-empty').checked = !!config.uploadImageWhenAnswerIsNone
+  $('send-log').checked = !!config.sendLog
   $('sleep').value = config.sleep
   $('auto-focusing').checked = !!config.autoFocusing
   $('remote-images').checked = !!config.remoteImages
@@ -125,6 +127,8 @@ function collect() {
     withImage: $('with-image').checked,
     sendImagePossibility: Number($('image-chance').value),
     atDetect: $('at-detect').checked,
+    uploadImageWhenAnswerIsNone: $('image-on-empty').checked,
+    sendLog: $('send-log').checked,
     sleep: Number($('sleep').value),
     autoFocusing: $('auto-focusing').checked,
     remoteImages: $('remote-images').checked,

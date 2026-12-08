@@ -32,6 +32,7 @@ export interface GetChatNameResult {
   name: string
   model: string
   serverUrl: string
+  api: 'cc' | 'umiocr'
   crop: Buffer
   cropRect: { x: number; y: number; width: number; height: number }
   screenshotWidth: number
@@ -95,9 +96,13 @@ export async function getChatName(options: GetChatNameOptions = {}): Promise<Get
   const ocr = await readIni(options.ocrConfigPath ?? 'getChatName2_Dbg.ini')
   const model = ocr.general?.modelname ?? ocr.general?.model ?? ''
   const serverUrl = ocr.general?.serverurl ?? ''
+  const apiValue = (ocr.general?.api ?? 'cc').replace(/[-_ ]/g, '').toLowerCase()
+  const api: 'cc' | 'umiocr' = apiValue === 'umiocr' || apiValue === 'umi' ? 'umiocr' : 'cc'
   let apiKey = ocr.general?.apikey ?? ''
   if (apiKey === '!INENV!') apiKey = process.env.GET_CHAT_NAME_API_KEY ?? apiKey
-  if (model === '' || serverUrl === '' || apiKey === '') throw new Error('OCR 配置缺少 modelName/serverUrl/apiKey')
+  if (serverUrl === '') throw new Error('OCR 配置缺少 serverUrl')
+  if (api === 'cc' && (model === '' || apiKey === '')) throw new Error('OCR 配置缺少 modelName/apiKey')
+  const ocrLanguage = (ocr.general?.ocrlanguage ?? '').trim()
 
   let source: Buffer
   let tempScreenshot: string | null = null
@@ -118,37 +123,68 @@ export async function getChatName(options: GetChatNameOptions = {}): Promise<Get
   const crop = cropPng(source, cropRect)
   if (options.cropOutputPath !== undefined) await fs.writeFile(options.cropOutputPath, crop)
 
-  const body = {
-    model,
-    messages: [{
-      role: 'user',
-      content: [
-        { type: 'image_url', image_url: { url: `data:image/png;base64,${crop.toString('base64')}` } },
-        { type: 'text', text: 'OCR:' }
-      ]
-    }]
+  let name = ''
+  if (api === 'umiocr') {
+    const base = serverUrl.trim().replace(/\/+$/, '')
+    const endpoint = base.toLowerCase().endsWith('/api/ocr') ? base : `${base}/api/ocr`
+    const optionsBody: Record<string, string> = { 'data.format': 'text' }
+    if (ocrLanguage !== '') optionsBody['ocr.language'] = ocrLanguage
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ base64: crop.toString('base64'), options: optionsBody }),
+      signal: AbortSignal.timeout(90_000)
+    })
+    const text = await response.text()
+    if (!response.ok) throw new Error(`Umi-OCR HTTP ${response.status}: ${text.slice(0, 800)}`)
+    let parsed: any
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      throw new Error(`Umi-OCR 响应不是 JSON：${text.slice(0, 500)}`)
+    }
+    if (parsed?.code === 101) throw new Error('Umi-OCR: 图片里没有文字')
+    if (parsed?.code !== 100) throw new Error(`Umi-OCR 识别失败（code=${parsed?.code}）：${String(parsed?.data).slice(0, 500)}`)
+    const data = parsed?.data
+    if (typeof data === 'string') name = data.trim()
+    else if (Array.isArray(data)) {
+      name = data.map((block: any) => `${block?.text ?? ''}${block?.end ?? ''}`).join('').trim()
+    }
+    if (name === '') throw new Error(`Umi-OCR 没有返回内容：${text.slice(0, 500)}`)
+  } else {
+    const body = {
+      model,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: `data:image/png;base64,${crop.toString('base64')}` } },
+          { type: 'text', text: 'OCR:' }
+        ]
+      }]
+    }
+    const response = await fetch(serverUrl, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(90_000)
+    })
+    const text = await response.text()
+    if (!response.ok) throw new Error(`OCR HTTP ${response.status}: ${text.slice(0, 800)}`)
+    let parsed: any
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      throw new Error(`OCR 响应不是 JSON：${text.slice(0, 500)}`)
+    }
+    name = String(parsed?.choices?.[0]?.message?.content ?? '').trim()
+    if (name === '') throw new Error(`OCR 没有返回内容：${text.slice(0, 500)}`)
   }
-  const response = await fetch(serverUrl, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(90_000)
-  })
-  const text = await response.text()
-  if (!response.ok) throw new Error(`OCR HTTP ${response.status}: ${text.slice(0, 800)}`)
-  let parsed: any
-  try {
-    parsed = JSON.parse(text)
-  } catch {
-    throw new Error(`OCR 响应不是 JSON：${text.slice(0, 500)}`)
-  }
-  const name = String(parsed?.choices?.[0]?.message?.content ?? '').trim()
-  if (name === '') throw new Error(`OCR 没有返回内容：${text.slice(0, 500)}`)
   if (tempScreenshot !== null) await fs.rm(tempScreenshot, { force: true }).catch(() => {})
   return {
     name,
     model,
     serverUrl,
+    api,
     crop,
     cropRect,
     screenshotWidth: png.width,

@@ -33,6 +33,7 @@ import { inRestSchedule } from './schedule.js'
 import { moveQQToTopLeft } from './qq.js'
 import { setSmoothMouse } from './input.js'
 import { sessionInfo } from './session.js'
+import { findTemplate } from './template-match.js'
 import { sleep } from './util.js'
 
 export type BotPhase = 'starting' | 'idle' | 'detected' | 'reading' | 'thinking' | 'sending' | 'resting' | 'stopped' | 'error'
@@ -143,6 +144,7 @@ export class QQBot {
       throw new Error('QQ 目前只支持 XWayland；当前 Wayland 会话没有 XWayland（DISPLAY 指向的 X socket 不存在）')
     }
     setSmoothMouse(this.config.mouseSmoothMove)
+    this.logger.setCollect(this.config.sendLog)
     await focusQQ()
     if (this.config.autoPosition) {
       try {
@@ -205,8 +207,12 @@ export class QQBot {
 
   private async maybeRandomImage(force = false): Promise<void> {
     if (!this.config.withImage) return
-    if (!force && this.config.sendImagePossibility <= 0) return
-    if (!force && Math.random() * 100 >= this.config.sendImagePossibility) return
+    if (force) {
+      if (!this.config.uploadImageWhenAnswerIsNone || this.config.sendImagePossibility <= 0) return
+    } else {
+      if (this.config.sendImagePossibility <= 0) return
+      if (Math.random() * 100 >= this.config.sendImagePossibility) return
+    }
     let files: string[] = []
     try {
       files = fs.readdirSync(this.config.imagesDir).filter((file) => /\.(png|jpe?g|gif|webp)$/i.test(file))
@@ -222,14 +228,25 @@ export class QQBot {
 
   private async sendAnswer(result: AnswerResult): Promise<void> {
     let text = result.text.trim()
-    if (text.length > this.config.maxOutput) text = text.slice(0, this.config.maxOutput)
+    // 先记下模型有没有给出文字；send_log 之后 text 可能变成日志，不能再用它判断。
+    const answerIsEmpty = text === ''
+    if (this.config.sendLog) {
+      const logs = this.logger.popLogs()
+      if (logs.length > 0) {
+        if (text !== '') text += '\n\n'
+        text += logs.join('\n')
+      }
+    }
     if (text !== '') {
       if (this.options.dryRun) {
         this.logger.info(`[dry-run] 将发送：${text}`)
       } else {
         const snapshot = await captureQQ()
         try {
-          await sendReply(snapshot, text, { simulateOutputSpeed: this.config.simulateOutputSpeed })
+          await sendReply(snapshot, text, {
+            simulateOutputSpeed: this.config.simulateOutputSpeed,
+            maxOutput: this.config.maxOutput
+          })
         } finally {
           await disposeSnapshot(snapshot)
         }
@@ -252,8 +269,9 @@ export class QQBot {
       this.logger.info(`发送文件附件：${files.join(', ')}`)
       if (!this.options.dryRun) await sendFiles(files)
     }
-    // 没有生成答案时必定发一张图；已生成答案时按 sendimagepossibility 概率发。
-    await this.maybeRandomImage(text === '')
+    const hasAttachments = result.attachments.images.length + result.attachments.audios.length + result.attachments.files.length > 0
+    // 空答案且没有附件时由 upload_image_when_answer_is_none 控制；有答案时按概率发。
+    await this.maybeRandomImage(answerIsEmpty && !hasAttachments)
   }
 
   /** 跑一轮；返回本轮是否真的处理了消息。 */
@@ -385,21 +403,52 @@ export class QQBot {
     }
   }
 
-  /** 对应 Rust go_back 的简化版：点击第一个聊天栏，离开当前会话。 */
+  /** 完整版 Rust go_back：反复点击第一个聊天项，直到上传/复制/录音模板都不再出现。 */
   private async leaveConversation(): Promise<void> {
     try {
-      await this.pause(200)
-      const snapshot = await captureQQ()
-      try {
-        await clickScreenshotPoint(snapshot, snapshot.layout.firstChat)
-      } finally {
-        await disposeSnapshot(snapshot)
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        await this.pause(200)
+        const snapshot = await captureQQ()
+        try {
+          await clickScreenshotPoint(snapshot, snapshot.layout.firstChat)
+        } finally {
+          await disposeSnapshot(snapshot)
+        }
+        // Windows go_back 每次点击后等待 3 秒再检测。
+        await this.pause(3000)
+        if (attempt >= 3) break
+        const check = await captureQQ()
+        try {
+          if (!this.isConversationOpen(check)) return
+        } finally {
+          await disposeSnapshot(check)
+        }
       }
-      await this.pause(400)
+      if (this.config.sleep > 0) await this.pause(this.config.sleep * 1000)
     } catch (error) {
       this.logger.warn(`退出当前会话失败：${error instanceof Error ? error.message : String(error)}`)
     }
   }
+
+  /** go_back 的模板检测：上传图片、复制按钮、录音按钮任一可见即仍停留在会话。 */
+  private isConversationOpen(snapshot: QQSnapshot): boolean {
+    const areas: Array<{ name: string; rect: { x: number; y: number; width: number; height: number } }> = [
+      { name: 'uploadImage.png', rect: snapshot.layout.uploadImagePossible },
+      { name: 'copy.png', rect: snapshot.layout.copyButtonPossible }
+    ]
+    if (this.config.remoteAudios) areas.push({ name: 'recording.png', rect: snapshot.layout.recordingAudioPossible })
+    for (const area of areas) {
+      const region = {
+        x: area.rect.x - snapshot.rect.x,
+        y: area.rect.y - snapshot.rect.y,
+        width: area.rect.width,
+        height: area.rect.height
+      }
+      if (findTemplate(snapshot.windowImage, area.name, { region }) !== null) return true
+    }
+    return false
+  }
+
 
   async run(): Promise<void> {
     this.stopped = false

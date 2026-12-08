@@ -20,6 +20,8 @@ test('读取旧 config.ini 并忽略已移除字段', () => {
     'scroll = 7',
     'tab_times = 3',
     'simulate_output_speed = True',
+    'upload_image_when_answer_is_none = False',
+    'send_log = True',
     'autologin = True',
     'forceollamaapi = True'
   ].join('\n'))
@@ -35,6 +37,8 @@ test('读取旧 config.ini 并忽略已移除字段', () => {
   assert.equal(config.scroll, 7)
   assert.equal(config.tabTimes, 3)
   assert.equal(config.simulateOutputSpeed, true)
+  assert.equal(config.uploadImageWhenAnswerIsNone, false)
+  assert.equal(config.sendLog, true)
   assert.equal(config.serverUrl, 'builtin')
   assert.equal(config.datasetPath, DEFAULT_DATASET)
   assert.equal(config.configDir, dir)
@@ -55,6 +59,8 @@ test('默认值对齐 Windows 版 Config::default', () => {
   assert.equal(DEFAULTS.scroll, 1)
   assert.equal(DEFAULTS.tabTimes, 8)
   assert.equal(DEFAULTS.simulateOutputSpeed, false)
+  assert.equal(DEFAULTS.uploadImageWhenAnswerIsNone, true)
+  assert.equal(DEFAULTS.sendLog, false)
   assert.ok(DEFAULTS.system.includes('猫娘 neko'))
 })
 
