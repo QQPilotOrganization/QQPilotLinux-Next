@@ -531,6 +531,8 @@ src/
 | [`gnome-wayland-qq.png`](docs/evidence/gnome-wayland-qq.png) | 嵌套 GNOME 里的 QQ |
 | [`gnome-wayland-image-sent.png`](docs/evidence/gnome-wayland-image-sent.png) | GNOME Wayland 图片发送成功 |
 | [`gnome-wayland-file-sent.png`](docs/evidence/gnome-wayland-file-sent.png) | GNOME Wayland 文件发送成功（嵌套） |
+| [`live-target-send.txt`](docs/evidence/live-target-send.txt) | 指定目标真机发送、max_output 分条、逐字输出 |
+| [`live-target-send.png`](docs/evidence/live-target-send.png) | 目标会话测试消息 |
 | [`live-go-back-template.txt`](docs/evidence/live-go-back-template.txt) | KDE Wayland 真机：copy.png 模板命中、go_back 两轮退出 |
 | [`builtin-dryrun.txt`](docs/evidence/builtin-dryrun.txt) | builtin 后端 dry-run：3 条消息 → Jaccard 回答 |
 | [`settings-ui.png`](docs/evidence/settings-ui.png) | Fluent 2 设置界面（状态页） |

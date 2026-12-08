@@ -163,6 +163,9 @@ npm run typecheck
 当前 33 个单元测试全过；KDE Plasma Wayland 真机已验证：
 “红点 → 防抖 → copy.png 模板命中 → 读取 4 条消息 → builtin 回复 → 完整 go_back 两轮退出”
 （dry-run，不发送）。
+另已仅对指定目标 `1919192...` 做真实发送测试：单条文本、`max_output=6`
+分条（3 条）、`simulate_output_speed` 逐字发送均成功；证据见
+`docs/evidence/live-target-send.*`。
 
 ## 已知边界
 
