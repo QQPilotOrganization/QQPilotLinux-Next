@@ -34,6 +34,7 @@ import { moveQQToTopLeft } from './qq.js'
 import { setSmoothMouse } from './input.js'
 import { sessionInfo } from './session.js'
 import { findTemplate } from './template-match.js'
+import { checkForUpdate } from './update.js'
 import { sleep } from './util.js'
 
 export type BotPhase = 'starting' | 'idle' | 'detected' | 'reading' | 'thinking' | 'sending' | 'resting' | 'stopped' | 'error'
@@ -403,6 +404,20 @@ export class QQBot {
     }
   }
 
+  private async checkUpdate(): Promise<void> {
+    try {
+      const result = await checkForUpdate(this.config.updateCheckUrl)
+      if (result === null) return
+      if (result.newer) {
+        this.logger.info(`发现新版本：${result.latest.version}（当前 ${result.current}）${result.latest.htmlUrl}`)
+      } else {
+        this.logger.debug(`已是最新版本：${result.current}`)
+      }
+    } catch (error) {
+      this.logger.debug(`检查更新失败：${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
   /** 完整版 Rust go_back：反复点击第一个聊天项，直到上传/复制/录音模板都不再出现。 */
   private async leaveConversation(): Promise<void> {
     try {
@@ -419,7 +434,9 @@ export class QQBot {
         if (attempt >= 3) break
         const check = await captureQQ()
         try {
-          if (!this.isConversationOpen(check)) return
+          const stillOpen = this.isConversationOpen(check)
+          this.logger.debug(`go_back 第 ${attempt + 1} 次：会话${stillOpen ? '仍打开' : '已关闭'}`)
+          if (!stillOpen) return
         } finally {
           await disposeSnapshot(check)
         }
@@ -458,6 +475,7 @@ export class QQBot {
     try {
       const initial = await this.prepare()
       await disposeSnapshot(initial)
+      void this.checkUpdate()
       let first = true
       while (!this.stopped) {
         if (this.config.autoFocusing) {

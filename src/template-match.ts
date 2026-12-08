@@ -176,10 +176,13 @@ export function findTemplate(
     if (scaled === null) continue
 
     // 粗搜 step=2：截图的图标区域较大，逐像素太慢。
+    // 粗搜阈值放宽到 120，避免图标落在奇数像素时被 step=2 漏掉；
+    // 真正是否命中由后面的逐像素精修用 threshold 决定。
+    const coarseThreshold = Math.max(threshold, 120)
     for (let y = y0; y <= y1 - height; y += 2) {
       for (let x = x0; x <= x1 - width; x += 2) {
-        const score = scoreAt(imageGray, scaled, x, y, threshold)
-        if (score < threshold && (best === null || score < best.score)) {
+        const score = scoreAt(imageGray, scaled, x, y, coarseThreshold)
+        if (score < coarseThreshold && (best === null || score < best.score)) {
           best = { x, y, score, scale, width, height }
         }
       }
@@ -196,6 +199,7 @@ export function findTemplate(
       if (score < refined.score) refined = { ...refined, x, y, score }
     }
   }
+  if (refined.score >= threshold) return null
   return {
     x: refined.x + Math.round(refined.width / 2),
     y: refined.y + Math.round(refined.height / 2),

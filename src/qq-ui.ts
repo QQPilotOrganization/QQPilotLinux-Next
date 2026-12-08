@@ -112,7 +112,13 @@ export async function focusQQ(): Promise<void> {
  */
 function findCopyButton(image: PngImage): Point | null {
   const template = findCopyTemplate(image)
-  if (template !== null) return { x: template.x, y: template.y }
+  if (template !== null) {
+    if (process.env.QQPILOT_DEBUG_TEMPLATE === '1') {
+      console.error(`[template] copy.png score=${template.score.toFixed(2)} scale=${template.scale.toFixed(3)} at (${template.x},${template.y})`)
+    }
+    return { x: template.x, y: template.y }
+  }
+  if (process.env.QQPILOT_DEBUG_TEMPLATE === '1') console.error('[template] copy.png 未命中，使用连通域兜底')
   const threshold = 120
   const x0 = Math.floor(image.width * 0.55)
   const y0 = Math.floor(image.height * 0.70)

@@ -23,6 +23,8 @@ KDE Plasma Wayland / GNOME Wayland** 上验证。
 - 提示词：与 Windows 一样独立为 `system.txt`（默认 `data/system.txt`，安装时复制到配置目录），
   `config.ini` 不再内联；
 - 没有答案时必定发送图片；有答案时按 `sendimagepossibility` 概率发送；
+- 更新检查：默认检查 `QQPilotLinux-Next` 的 GitHub Release，可用 `update_check_url` 留空禁用；
+  只提示、不自动下载；
 - 同步 Windows 上游 `3b3e8d2`：`max_output` 分条发送、`send_log`、空答案图片开关、Umi-OCR、完整 `go_back`；见 [UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md)；
 - 内置数据集：`data/datasetTiny.json`（Windows 版，2954 条；内容自带 neko 问答，
   如需其他人设直接替换该文件或改 `dataset_path`）；
@@ -158,8 +160,9 @@ npm test
 npm run typecheck
 ```
 
-当前 31 个单元测试全过；`--once --dry-run` 已用本地 mock LLM 在 GNOME
-Wayland 上跑通“红点 → 复制 5 条消息 → LLM → 不发送”链路。
+当前 33 个单元测试全过；KDE Plasma Wayland 真机已验证：
+“红点 → 防抖 → copy.png 模板命中 → 读取 4 条消息 → builtin 回复 → 完整 go_back 两轮退出”
+（dry-run，不发送）。
 
 ## 已知边界
 

@@ -16,6 +16,7 @@ import { describeInput } from './input.js'
 import { sessionInfo } from './session.js'
 import { detectWindowBackend, listWindows, screenScale } from './window.js'
 import { findQQWindow } from './qq.js'
+import { checkForUpdate } from './update.js'
 
 function argValue(args: string[], name: string): string | undefined {
   const index = args.indexOf(name)
@@ -45,6 +46,7 @@ function help(): void {
   --left [w] [h]       只把 QQ 摆到左上角并退出
   --check              打印会话/输入/窗口/QQ 状态后退出
   --init               写一份默认 config.ini 后退出
+  --check-update       检查 GitHub Release 后退出
   --help               显示帮助
 
 示例:
@@ -87,6 +89,11 @@ async function main(): Promise<void> {
     return
   }
   const config = loadConfig(configPath)
+  if (has(args, '--check-update')) {
+    const result = await checkForUpdate(config.updateCheckUrl)
+    console.log(JSON.stringify(result, null, 2))
+    process.exit(0)
+  }
   if (has(args, '--check')) {
     await check(configPath)
     process.exit(0)

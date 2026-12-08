@@ -92,6 +92,7 @@ function applyConfig(payload) {
   $('auto-position').checked = !!config.autoPosition
   $('scan-existing').checked = !!config.scanExisting
   $('mouse-smooth').checked = !!config.mouseSmoothMove
+  $('update-url').value = config.updateCheckUrl || ''
   $('backend').value = backendFromUrl(config.serverUrl)
   if ($('backend').value === 'custom') $('server').value = config.serverUrl || ''
   else if ($('backend').value === 'ollama') $('server').value = 'http://localhost:11434/api/chat'
@@ -145,6 +146,7 @@ function collect() {
     tabTimes: Number($('tab-times').value),
     simulateOutputSpeed: $('simulate-output').checked,
     mouseSmoothMove: $('mouse-smooth').checked,
+    updateCheckUrl: $('update-url').value,
     datasetPath: $('dataset').value
   }
 }
@@ -246,6 +248,14 @@ async function resetTokens() {
   } catch (error) { toast(error.message, true) }
 }
 
+async function checkUpdate() {
+  try {
+    const result = await api('/api/update')
+    if (result === null) { toast('更新检查 URL 为空'); return }
+    toast(result.newer ? `发现新版本 ${result.latest.version}` : `已是最新版本 ${result.current}`)
+  } catch (error) { toast(`检查更新失败：${error.message}`, true) }
+}
+
 async function checkEnv() {
   try {
     const payload = await api('/api/check')
@@ -307,6 +317,7 @@ function bind() {
   $('btn-check').addEventListener('click', checkEnv)
   $('btn-log').addEventListener('click', refreshLog)
   $('btn-test').addEventListener('click', testConnection)
+  $('btn-update').addEventListener('click', checkUpdate)
   $('btn-theme').addEventListener('click', toggleTheme)
 }
 

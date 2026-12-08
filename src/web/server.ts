@@ -18,6 +18,7 @@ import { sessionInfo } from '../session.js'
 import { detectWindowBackend, listWindows, screenScale } from '../window.js'
 import { findQQWindow } from '../qq.js'
 import { AnswerClient } from '../answer.js'
+import { checkForUpdate } from '../update.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PUBLIC = [path.join(HERE, 'public'), path.resolve(process.cwd(), 'src/web/public')]
@@ -130,6 +131,7 @@ class BotManager {
       uploadImageWhenAnswerIsNone: bool(patch.uploadImageWhenAnswerIsNone, this.config.uploadImageWhenAnswerIsNone),
       sendLog: bool(patch.sendLog, this.config.sendLog),
       apiKeyInEnv: bool(patch.apiKeyInEnv, this.config.apiKeyInEnv),
+      updateCheckUrl: typeof patch.updateCheckUrl === 'string' ? patch.updateCheckUrl.trim() : this.config.updateCheckUrl,
       remoteServerTimeout: int(patch.remoteServerTimeout, this.config.remoteServerTimeout, 1, 3600),
       restSchedule: typeof patch.restSchedule === 'string' ? patch.restSchedule.trim() : this.config.restSchedule,
       system: typeof patch.system === 'string' ? patch.system : this.config.system,
@@ -311,6 +313,10 @@ async function main(): Promise<void> {
       if (url.pathname === '/api/tokens/reset' && req.method === 'POST') {
         fs.writeFileSync(path.join(manager.config.configDir, 'tokencount.txt'), '0', 'utf8')
         json(res, 200, { ok: true })
+        return
+      }
+      if (url.pathname === '/api/update' && req.method === 'GET') {
+        json(res, 200, await checkForUpdate(manager.config.updateCheckUrl))
         return
       }
       if (url.pathname === '/api/test' && req.method === 'POST') {

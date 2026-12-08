@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DEFAULT_UPDATE_URL } from './update.js'
 
 export interface BotConfig {
   version: string
@@ -45,6 +46,8 @@ export interface BotConfig {
   sendLog: boolean
   /** 从 QQPILOT_LLM_API_KEY 读取 API Key（Windows `api_key_in_env`）。 */
   apiKeyInEnv: boolean
+  /** GitHub Release API；留空禁用更新检查。 */
+  updateCheckUrl: string
   remoteServerTimeout: number
   restSchedule: string
   system: string
@@ -107,6 +110,7 @@ export const DEFAULTS: Omit<BotConfig, 'configDir' | 'configPath' | 'extra' | 'i
   uploadImageWhenAnswerIsNone: true,
   sendLog: false,
   apiKeyInEnv: false,
+  updateCheckUrl: DEFAULT_UPDATE_URL,
   remoteServerTimeout: 300,
   restSchedule: 'None',
   system: DEFAULT_SYSTEM_PROMPT,
@@ -226,6 +230,7 @@ export function loadConfig(configPath = 'config.ini'): BotConfig {
     uploadImageWhenAnswerIsNone: boolValue(g, 'upload_image_when_answer_is_none', DEFAULTS.uploadImageWhenAnswerIsNone),
     sendLog: boolValue(g, 'send_log', DEFAULTS.sendLog),
     apiKeyInEnv: boolValue(g, 'api_key_in_env', DEFAULTS.apiKeyInEnv),
+    updateCheckUrl: textValue(g, 'update_check_url', DEFAULTS.updateCheckUrl),
     remoteServerTimeout: Math.max(1, Math.round(numberValue(g, 'remote_server_timeout', DEFAULTS.remoteServerTimeout))),
     restSchedule: textValue(g, 'rest_schedule', DEFAULTS.restSchedule),
     system,
@@ -275,6 +280,7 @@ export function saveConfig(config: BotConfig, file = config.configPath): void {
     `upload_image_when_answer_is_none = ${formatValue(config.uploadImageWhenAnswerIsNone)}`,
     `send_log = ${formatValue(config.sendLog)}`,
     `api_key_in_env = ${formatValue(config.apiKeyInEnv)}`,
+    `update_check_url = ${formatValue(config.updateCheckUrl)}`,
     `remote_server_timeout = ${formatValue(config.remoteServerTimeout)}`,
     `rest_schedule = ${formatValue(config.restSchedule)}`,
     `max_output = ${formatValue(config.maxOutput)}`,

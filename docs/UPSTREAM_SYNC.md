@@ -23,10 +23,15 @@
 - **精确红点色**：优先 Windows 的 `RGB(247,76,48)`，失败才回落容差扫描。
 - **Windows 模板**：`copy.png`、`uploadImage.png`、`recording.png` 放入 `data/templates/`。
 
-## 暂不同步 / 留空
+## 更新检查
 
-- 上游自动更新检查：`update.rs` 依赖 GitHub Release API；Linux 版暂无发布仓库，
-  **更新检查 URL 留空、不接入**。
+- 默认 URL：`https://api.github.com/repos/QQPilotOrganization/QQPilotLinux-Next/releases/latest`
+- 配置项：`update_check_url`；留空则完全禁用。
+- `npm start -- --check-update` 手动检查；bot 启动时也会后台检查一次。
+- 只检查、不自动下载。当前 release 名称 `Test` 不是数字版本，因此不会误报更新。
+
+## 暂不同步
+
 - Windows DLC/EXE/PE 二进制更新（`get_chat_name.exe` 等）不适用于 Linux；
   Linux 使用 `scripts/get_chat_name.ts`。
 - Windows 专用的 `forceollamaapi`、自动登录等仍未接入。

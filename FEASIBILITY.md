@@ -531,6 +531,7 @@ src/
 | [`gnome-wayland-qq.png`](docs/evidence/gnome-wayland-qq.png) | 嵌套 GNOME 里的 QQ |
 | [`gnome-wayland-image-sent.png`](docs/evidence/gnome-wayland-image-sent.png) | GNOME Wayland 图片发送成功 |
 | [`gnome-wayland-file-sent.png`](docs/evidence/gnome-wayland-file-sent.png) | GNOME Wayland 文件发送成功（嵌套） |
+| [`live-go-back-template.txt`](docs/evidence/live-go-back-template.txt) | KDE Wayland 真机：copy.png 模板命中、go_back 两轮退出 |
 | [`builtin-dryrun.txt`](docs/evidence/builtin-dryrun.txt) | builtin 后端 dry-run：3 条消息 → Jaccard 回答 |
 | [`settings-ui.png`](docs/evidence/settings-ui.png) | Fluent 2 设置界面（状态页） |
 | [`settings-ui-model.png`](docs/evidence/settings-ui-model.png) | 模型与接口（builtin / Windows 数据集） |
@@ -622,7 +623,7 @@ DISPLAY=:99 xdotool key ctrl+Return
 已验证：
 
 - `npm run typecheck` 通过；
-- `npm test` 31 个单测通过；
+- `npm test` 33 个单测通过；
 - `npm start -- --once --dry-run` 在 GNOME Wayland 上跑通
   「红点 → 点开 → 复制 5 条消息 → mock LLM → 不发送」；
 - `sendReply`、`upload_files` 在测试机器人会话真实发送成功；

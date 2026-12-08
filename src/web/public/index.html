@@ -293,6 +293,14 @@
             <label class="switch-label" for="dry-run">试运行（只打印，不发送）</label>
             <label class="switch"><input id="dry-run" type="checkbox"><span class="track"></span></label>
           </div>
+          <div class="field">
+            <label for="update-url">检查更新 URL</label>
+            <input id="update-url" autocomplete="off" placeholder="留空则不检查">
+          </div>
+          <div class="test-row">
+            <button id="btn-update" class="button secondary" type="button">检查更新</button>
+            <p class="hint">只检查 GitHub Release，不自动下载。</p>
+          </div>
           <div class="button-row">
             <button id="btn-start-2" class="button primary" type="button">启动</button>
             <button id="btn-stop-2" class="button secondary" type="button">停止</button>

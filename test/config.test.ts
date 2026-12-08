@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { loadConfig, saveConfig, DEFAULT_DATASET, DEFAULTS, writeDefaultConfig } from '../src/config.js'
+import { DEFAULT_UPDATE_URL } from '../src/update.js'
 
 test('读取旧 config.ini 并忽略已移除字段', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qqpilot-config-'))
@@ -22,6 +23,7 @@ test('读取旧 config.ini 并忽略已移除字段', () => {
     'simulate_output_speed = True',
     'upload_image_when_answer_is_none = False',
     'send_log = True',
+    'update_check_url = https://example.com/releases/latest',
     'autologin = True',
     'forceollamaapi = True'
   ].join('\n'))
@@ -39,6 +41,7 @@ test('读取旧 config.ini 并忽略已移除字段', () => {
   assert.equal(config.simulateOutputSpeed, true)
   assert.equal(config.uploadImageWhenAnswerIsNone, false)
   assert.equal(config.sendLog, true)
+  assert.equal(config.updateCheckUrl, 'https://example.com/releases/latest')
   assert.equal(config.serverUrl, 'builtin')
   assert.equal(config.datasetPath, DEFAULT_DATASET)
   assert.equal(config.configDir, dir)
@@ -61,6 +64,7 @@ test('默认值对齐 Windows 版 Config::default', () => {
   assert.equal(DEFAULTS.simulateOutputSpeed, false)
   assert.equal(DEFAULTS.uploadImageWhenAnswerIsNone, true)
   assert.equal(DEFAULTS.sendLog, false)
+  assert.equal(DEFAULTS.updateCheckUrl, DEFAULT_UPDATE_URL)
   assert.ok(DEFAULTS.system.includes('猫娘 neko'))
 })
 
