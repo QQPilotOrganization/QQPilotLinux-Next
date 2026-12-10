@@ -1,6 +1,6 @@
 {
   "name": "qqpilot-linux-next",
-  "version": "0.0.1",
+  "version": "1.5.21",
   "private": true,
   "type": "module",
   "description": "QQPilotLinux 的 TypeScript 重写：纯视觉 QQ 自动回复、媒体发送、远程 OCR get_chat_name 与 UploadFiles",
