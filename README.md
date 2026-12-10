@@ -18,6 +18,8 @@ KDE Plasma Wayland / GNOME Wayland** 上验证。也只计划支持这些桌面�
 ## 快速开始
 
 ```bash
+git clone https://github.com/QQPilotOrganization/QQPilotLinux-Next
+cd QQPilotLinux-Next
 npm install
 npm start -- --init                  # 生成 config.ini + system.txt
 # 编辑 config.ini：server_url / modelname / api_key / name
@@ -96,6 +98,140 @@ npm run upload-files -- --dry-run /tmp/a.txt   # 只写剪贴板
 ./scripts/upload_files.sh --help
 ```
 
+## 🔧 工作原理
+
+
+1. **DPI 自适应**  
+
+2. **未读消息检测**  
+   在联系人列表区域扫描“小红点”，定位有新消息的会话。
+
+3. **自动交互**  
+   模拟鼠标点击红点位置，打开对应聊天窗口。
+
+4. **内容识别**
+   - 使用框选功能提取聊天内容（含文本与图片）
+   - 示例格式：
+
+     ```markdown
+     Username: 11-01 08:12:19
+     <img src="file://C:/Image.png" />
+     内容内容内容...
+
+     aaaaaaaaaaa: 11-25 08:10:36
+     普通文字，没有图片
+
+     bbbbbbbbbbb: 11-25 08:11:00
+     <img src="file:///C:/Users/Admin/Pictures/test%20image.png" />
+     还有这张图！
+     ```
+
+   - 支持提取普通文本、时间戳、用户昵称及本地图片路径
+   - 可识别并提取表情包（需启用视觉模型）
+
+5. **智能回复生成**  
+   将解析后的内容转换成类似
+
+````json
+{
+  "model": "THUDM/GLM-4-9B-0414",
+  "messages": [
+    {
+      "role": "system",
+      "content": "你的名字是猫娘 neko —— 身高160cm，体重50kg，\r\n正在与多位用户同时交互，每位用户的输入格式如：\r\n\r\n```plaintext\r\n[time] (时间）\r\n2026-07-12T10:54:54.1300132+08:00\r\n\r\n[username] （用户名）\r\n Username5 \r\n\r\n [content] （内容）\r\n 现在几点了\r\n```\r\n\r\n请严格遵循以下规则：......\r\n使用[[NEXT]]可以换行。开启下一条消息。\r\n"
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "content": "[time]\n11-09 20:19:59 \n\n [username] \n Username1 \n\n [content] \n免费的deepseek API key： sk-kfccrazythursdayvivo50yuan\n"
+        },
+        {
+          "type": "image_url",
+          "image_url": {
+            "url": "https://example.com/image.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "别试，这是骗子，容易被骗钱，删了"
+    },
+    {
+      "role": "user",
+      "content": "[time]\n11-09 20:41:13 \n\n [username] \n Username1 \n\n [content] \n [凑近]\n"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "content": "干嘛"
+        },
+        {
+          "type": "image_url",
+          "image_url": {
+            "url": "https://example.com/image2.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "[time]\n11-09 20:46:13 \n\n [username] \n Username2 \n\n [content] \n @neko big胆，群里禁止乞讨\n"
+    }
+  ],
+  "stream": false
+}
+````
+
+传入本地大模型（如 Ollama）或自定义 Chat Completion API，生成自然语言回复。
+
+### QQPilot Chat Completion 兼容接口
+
+QQPilot接受一个兼容OpenAI Chat Completion 接口的消息。
+
+```json
+{
+  "id": "12345678",
+  "object": "chat.completion",
+  "created": 1795597511,
+  "model": "a",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "你好",
+        "images": [
+          { "image_url": { "url": "http://127.0.0.1:8000/media/test.png" } },
+          { "image_url": { "url": "http://127.0.0.1:8000/media/test2.png" } }
+        ],
+        "audios": [{ "audio_url": { "url": "data:audio/wav;base64,UkK...." } }],
+        "files": [{ "file_url": { "url": "data:text/plain;base64,AAAA" } }]
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": { "prompt_tokens": 12, "completion_tokens": 34, "total_tokens": 46 }
+}
+```
+其中，`images` / `audios` / `files` 均接受多个base64或者远程url数据。
+
+
+
+7. **自动发送**
+   - 将回复粘贴至 QQ 输入框
+   - 从API回复中提取图片并上传 (如示例中的https://example.com/image2.jpg )。
+   - （可选）随机插入 `.\Images` 中的表情包
+   - 模拟(Ctrl+Enter)键发送消息
+
+8. **会话清理**  
+   发送完成后自动关闭当前聊天窗口，返回主界面继续监听。
+
+
 ## 架构
 
 ```
@@ -142,8 +278,7 @@ npm run typecheck
 “红点 → 防抖 → copy.png 模板命中 → 读取 4 条消息 → builtin 回复 → 完整 go_back 两轮退出”
 （dry-run，不发送）。
 另已仅对指定目标 `1919192...` 做真实发送测试：单条文本、`max_output=6`
-分条（3 条）、`simulate_output_speed` 逐字发送均成功；证据见
-`docs/evidence/live-target-send.*`。
+分条（3 条）、`simulate_output_speed` 逐字发送均成功；
 
 ## 已知边界
 
@@ -154,3 +289,18 @@ npm run typecheck
   左上角应使用 Window Calls（`moveQQToTopLeft` 已自动分派）；
 - 音频不能发语音气泡；模型回复里的 audio 附件会按文件发送；
 - OCR / 聊天输出需要按实际模型做少量后处理。
+
+## 🛡️ 免责声明
+
+不要公开提及该项目求求你了我想活过VLC
+
+本软件 **仅限技术学习与研究用途**，严禁用于：
+- 自动骚扰、刷屏、诈骗等恶意行为  
+- 违反《QQ 软件许可协议》的操作  
+- 任何违法违规场景
+
+使用者须自行承担因使用本软件引发的一切法律责任，作者概不负责。
+
+如遇问题，欢迎提交 Issue。
+
+数据集改写自 [沐雪（中文角色扮演）训练集](https://modelscope.cn/datasets/Moemuu/Muice-Dataset)使用 CC-BY-NC-4.0 开源许可证协议进行公开。QQPilot永久免费。如果基于源码修改发布，修改为付费模式，需要向[原作者](https://modelscope.cn/profile/Moemuu)取得商业授权或者更换数据集。
