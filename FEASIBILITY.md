@@ -11,6 +11,36 @@
 > 同时复核：图片 / 文件 / 音频的发送链路。
 
 ---
+## 已实现
+
+- 自动回复主循环：截图 → 会话列表红点（基线差分 + 精确红色 + 500ms 防抖）→ 点开 →
+  框选消息 → 模板匹配「复制」→ 解析 → LLM → 发送 → 回到聊天列表；
+- 窗口层：X11 / KDE KWin / GNOME Window Calls / XWayland 降级；
+- 截图：maim / spectacle / gnome-screenshot / grim；
+- 输入：XTEST 指针 + X11 `xdotool` 键盘 / Wayland `kimetra`(uinput) 键盘；
+- 剪贴板：文字 / `image/png` / `text/uri-list`；
+- 媒体发送：图片 `Ctrl+Enter`、文件 `Ctrl+V` + `Enter` 确认、音频按文件；
+- 缩放：按当前窗口截图矩形等比映射，不写死 1285×720；
+- LLM：**内置 Jaccard（Windows 数据集）** / OpenAI 兼容 Chat Completion / Ollama（含视觉模型、图片附件）；
+  不做混合 API 或多后端回退，选哪个就只走哪个；
+- 配置：默认值对齐 Windows 版 `Config::default`；`system.txt` 与 Windows 一样独立存放；
+  兼容旧 `config.ini`（忽略已移除字段），支持 `extra.json`；
+- 提示词：与 Windows 一样独立为 `system.txt`（默认 `data/system.txt`，安装时复制到配置目录），
+  `config.ini` 不再内联；
+- 没有答案时必定发送图片；有答案时按 `sendimagepossibility` 概率发送；
+- 更新检查：默认检查 `QQPilotLinux-Next` 的 GitHub Release，可用 `update_check_url` 留空禁用；
+  只提示、不自动下载；
+- 同步 Windows 上游 `3b3e8d2`：`max_output` 分条发送、`send_log`、空答案图片开关、Umi-OCR、完整 `go_back`；见 [UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md)；
+- 内置数据集：`data/datasetTiny.json`（Windows 版，2954 条；内容自带 neko 问答，
+  如需其他人设直接替换该文件或改 `dataset_path`）；
+- 设置界面：本地 Web 页面，读写配置、查看状态/日志、启动/停止、试运行；
+- 平滑鼠标：从 Windows 版 C++ WindMouse 移植，非 npm 废弃包；
+- 复制按钮：Windows `copy.png` 多尺度 SAD 模板匹配，失败回退连通域；
+- 节奏与输出：框选消息时长、tab 按下次数、模拟输出速度（逐字粘贴）、休息时间表；
+- token 累计、日志；
+- 远程 OCR 的 `get_chat_name`（Linux 复刻）；
+- `UploadFiles`（剪贴板文件 URI 版）；
+- 单元测试（聊天解析、红点、布局、配置）。
 
 ## 0. 一句话结论
 
@@ -39,7 +69,7 @@ QQPilotLinux 原来的 `wmctrl -i -r <wid> -e 0,0,0,WIDTH,HEIGHT` 可以直接�
 | 测试聊天 | 一个机器人会话（标题为长数字、昵称「粑粑」）。所有测试消息都发到这里，没有发给真人 |
 | 证据目录 | [`docs/evidence/`](docs/evidence/) |
 
-### 1.1 四种环境是怎么造的
+### 1.1 四种环境
 
 | 环境 | 做法 | 说明 |
 | --- | --- | --- |
@@ -50,7 +80,7 @@ QQPilotLinux 原来的 `wmctrl -i -r <wid> -e 0,0,0,WIDTH,HEIGHT` 可以直接�
 
 > 嵌套 GNOME 的输入路径和真机会话不同：本次是把 XTEST 事件发给**宿主上的嵌套合成器窗口**，
 > 由 Mutter 转发给 QQ；真机会话里键盘应走 uinput。这个差异不影响“QQ 收到键盘后 UI 行为”的结论，
-> 键盘投递本身已由 dsh-qq-automate 在真机 GNOME/KDE Wayland 上验证过。
+
 
 ---
 
@@ -251,12 +281,6 @@ OCR 输出需要后处理：连续复测返回过 `AIGC魔法课堂-1 (53)`、
 
 实现：`src/get-chat-name.ts` + `src/get-chat-name-cli.ts`，用 `capture.ts`
 自动选择 `gnome-screenshot`，不依赖 Python 或 `win-screenshot`。
-
-证据：
-- [`getchatname-crop-ok.png`](docs/evidence/getchatname-crop-ok.png)
-- [`getchatname-crop-default.png`](docs/evidence/getchatname-crop-default.png)
-- [`getchatname-result.txt`](docs/evidence/getchatname-result.txt)
-- [`getchatname-results.txt`](docs/evidence/getchatname-results.txt)
 
 #### 3.4.3 嵌套 GNOME 的媒体发送（补充）
 

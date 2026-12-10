@@ -3,9 +3,11 @@ dist/
 tmp/
 *.log
 *.png
-!docs/evidence/*.png
 !src/web/public/FishCake.png
 !data/templates/*.png
+
+# 截图/现场证据目录：可能含真实聊天内容与联系人信息，永不入库
+docs/evidence/
 
 # 本地配置 / 用户数据，不入库
 /config.ini

@@ -1,41 +1,19 @@
-# QQPilotLinux-Next
+<div align="center">
+<img alt="示例截图" src="src/web/public/FishCake.png" width="120" >
+ <h1> QQPilotLinux-Next</h1>
+</div>
+
+使用纯视觉 + 窗口自动化实现 QQ 消息自动回复，零 API 依赖、零注入、低封号风险。
 
 QQPilotLinux 的 TypeScript 重写：纯视觉 + 窗口自动化，不注入 QQ、不调用协议。
 底层用纯 JS `x11`、合成器截图、XTEST/uinput、xclip；已分别在 **X11 / Xvfb /
-KDE Plasma Wayland / GNOME Wayland** 上验证。
+KDE Plasma Wayland / GNOME Wayland** 上验证。也只计划支持这些桌面或协议。
+
+
 
 完整验证数据、踩坑和坐标模型见 **[FEASIBILITY.md](FEASIBILITY.md)**。
 
-## 已实现
 
-- 自动回复主循环：截图 → 会话列表红点（基线差分 + 精确红色 + 500ms 防抖）→ 点开 →
-  框选消息 → 模板匹配「复制」→ 解析 → LLM → 发送 → 回到聊天列表；
-- 窗口层：X11 / KDE KWin / GNOME Window Calls / XWayland 降级；
-- 截图：maim / spectacle / gnome-screenshot / grim；
-- 输入：XTEST 指针 + X11 `xdotool` 键盘 / Wayland `kimetra`(uinput) 键盘；
-- 剪贴板：文字 / `image/png` / `text/uri-list`；
-- 媒体发送：图片 `Ctrl+Enter`、文件 `Ctrl+V` + `Enter` 确认、音频按文件；
-- 缩放：按当前窗口截图矩形等比映射，不写死 1285×720；
-- LLM：**内置 Jaccard（Windows 数据集）** / OpenAI 兼容 Chat Completion / Ollama（含视觉模型、图片附件）；
-  不做混合 API 或多后端回退，选哪个就只走哪个；
-- 配置：默认值对齐 Windows 版 `Config::default`；`system.txt` 与 Windows 一样独立存放；
-  兼容旧 `config.ini`（忽略已移除字段），支持 `extra.json`；
-- 提示词：与 Windows 一样独立为 `system.txt`（默认 `data/system.txt`，安装时复制到配置目录），
-  `config.ini` 不再内联；
-- 没有答案时必定发送图片；有答案时按 `sendimagepossibility` 概率发送；
-- 更新检查：默认检查 `QQPilotLinux-Next` 的 GitHub Release，可用 `update_check_url` 留空禁用；
-  只提示、不自动下载；
-- 同步 Windows 上游 `3b3e8d2`：`max_output` 分条发送、`send_log`、空答案图片开关、Umi-OCR、完整 `go_back`；见 [UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md)；
-- 内置数据集：`data/datasetTiny.json`（Windows 版，2954 条；内容自带 neko 问答，
-  如需其他人设直接替换该文件或改 `dataset_path`）；
-- 设置界面：本地 Web 页面，读写配置、查看状态/日志、启动/停止、试运行；
-- 平滑鼠标：从 Windows 版 C++ WindMouse 移植，非 npm 废弃包；
-- 复制按钮：Windows `copy.png` 多尺度 SAD 模板匹配，失败回退连通域；
-- 节奏与输出：框选消息时长、tab 按下次数、模拟输出速度（逐字粘贴）、休息时间表；
-- token 累计、日志；
-- 远程 OCR 的 `get_chat_name`（Linux 复刻）；
-- `UploadFiles`（剪贴板文件 URI 版）；
-- 单元测试（聊天解析、红点、布局、配置）。
 
 ## 快速开始
 
