@@ -20,6 +20,8 @@
 - **Umi-OCR**：`get_chat_name` 支持 `api=cc`（默认）和 `api=umiocr`，支持 `ocrLanguage`。
 - **更完整的 `go_back`**：发送后反复点击首个聊天项，使用 upload/copy/recording 模板判断是否仍停留在会话。
 - **红点防抖**：点击前等待并复检同一位置。
+- **点击随机偏移**：`random_offset` / `random_offset_max` / `red_dot_offset`；普通点击在
+  目标点附近随机偏移，红点只向左上偏移，模板匹配点击保持精确。
 - **精确红点色**：优先 Windows 的 `RGB(247,76,48)`，失败才回落容差扫描。
 - **Windows 模板**：`copy.png`、`uploadImage.png`、`recording.png` 放入 `data/templates/`。
 
@@ -41,6 +43,9 @@
 ```ini
 upload_image_when_answer_is_none = True
 send_log = False
+random_offset = True
+random_offset_max = 10
+red_dot_offset = 20
 ```
 
 `max_output` 的含义变更为“每条消息最大字符数”，不再截断总回复。

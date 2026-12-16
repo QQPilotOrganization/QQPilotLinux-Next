@@ -92,6 +92,9 @@ function applyConfig(payload) {
   $('auto-position').checked = !!config.autoPosition
   $('scan-existing').checked = !!config.scanExisting
   $('mouse-smooth').checked = !!config.mouseSmoothMove
+  $('random-offset').checked = !!config.randomOffset
+  $('random-offset-max').value = config.randomOffsetMax
+  $('red-dot-offset').value = config.redDotOffset
   $('update-url').value = config.updateCheckUrl || ''
   $('backend').value = backendFromUrl(config.serverUrl)
   if ($('backend').value === 'custom') $('server').value = config.serverUrl || ''
@@ -146,6 +149,9 @@ function collect() {
     tabTimes: Number($('tab-times').value),
     simulateOutputSpeed: $('simulate-output').checked,
     mouseSmoothMove: $('mouse-smooth').checked,
+    randomOffset: $('random-offset').checked,
+    randomOffsetMax: Number($('random-offset-max').value),
+    redDotOffset: Number($('red-dot-offset').value),
     updateCheckUrl: $('update-url').value,
     datasetPath: $('dataset').value
   }

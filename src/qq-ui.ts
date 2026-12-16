@@ -12,7 +12,7 @@ import fs from 'node:fs/promises'
 import { PNG } from 'pngjs'
 import { captureScreen, type Screenshot } from './capture.js'
 import { readText, writeText } from './clipboard.js'
-import { clickAt, dragMouse, pressHotkey, pressKey } from './input.js'
+import { clickAt, dragMouse, pressHotkey, pressKey, type ClickMode } from './input.js'
 import { QQLayout, type Point, type Rect } from './layout.js'
 import { cropImage, decodePng, encodePng, type PngImage, type RedComponent } from './red-dot.js'
 import { findQQWindow, sendFiles as sendFilesToQQ, sendImage as sendImageToQQ } from './qq.js'
@@ -69,9 +69,14 @@ export function toPhysical(snapshot: QQSnapshot, point: Point): Point {
   return { x: Math.round(point.x * snapshot.ratio), y: Math.round(point.y * snapshot.ratio) }
 }
 
-export async function clickScreenshotPoint(snapshot: QQSnapshot, point: Point, count = 1): Promise<void> {
+export async function clickScreenshotPoint(
+  snapshot: QQSnapshot,
+  point: Point,
+  count = 1,
+  mode: ClickMode = 'normal'
+): Promise<void> {
   const physical = toPhysical(snapshot, point)
-  await clickAt(physical.x, physical.y, count)
+  await clickAt(physical.x, physical.y, count, 1, mode)
 }
 
 export async function dragScreenshot(
@@ -92,7 +97,7 @@ export async function clickRedComponent(snapshot: QQSnapshot, component: RedComp
     x: offset.x + component.x + Math.round(component.width / 2),
     y: offset.y + component.y + Math.round(component.height / 2)
   }
-  await clickScreenshotPoint(snapshot, point)
+  await clickScreenshotPoint(snapshot, point, 1, 'redDot')
 }
 
 /** 把 QQ 置前。 */
@@ -209,7 +214,8 @@ export async function copyConversationText(snapshot: QQSnapshot, options: CopyOp
             x: afterDrag.rect.x + Math.round(afterDrag.rect.width * 0.777),
             y: afterDrag.rect.y + Math.round(afterDrag.rect.height * 0.84)
           }
-      await clickScreenshotPoint(afterDrag, point)
+      // 模板匹配得到的按钮坐标不偏移；经验坐标兜底仍按普通点击偏移。
+      await clickScreenshotPoint(afterDrag, point, 1, button !== null ? 'precise' : 'normal')
       await sleep(700)
       text = await readText()
     } finally {

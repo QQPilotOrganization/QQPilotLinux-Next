@@ -31,7 +31,7 @@ import {
 import { findNewRedComponents, findRedComponents, type PngImage, type RedComponent } from './red-dot.js'
 import { inRestSchedule } from './schedule.js'
 import { moveQQToTopLeft } from './qq.js'
-import { setSmoothMouse } from './input.js'
+import { setClickOffset, setSmoothMouse } from './input.js'
 import { sessionInfo } from './session.js'
 import { findTemplate } from './template-match.js'
 import { checkForUpdate } from './update.js'
@@ -145,6 +145,11 @@ export class QQBot {
       throw new Error('QQ 目前只支持 XWayland；当前 Wayland 会话没有 XWayland（DISPLAY 指向的 X socket 不存在）')
     }
     setSmoothMouse(this.config.mouseSmoothMove)
+    setClickOffset({
+      enabled: this.config.randomOffset,
+      max: this.config.randomOffsetMax,
+      redDot: this.config.redDotOffset
+    })
     this.logger.setCollect(this.config.sendLog)
     await focusQQ()
     if (this.config.autoPosition) {

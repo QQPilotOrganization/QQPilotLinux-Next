@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import { hasCommand } from './util.js'
 import { sessionInfo } from './session.js'
 import type { KimetraInstance } from 'kimetra'
+import { applyClickOffset, type ClickMode, type ClickOffsetSettings } from './click-offset.js'
 import {
   clickX11,
   dragSmoothX11,
@@ -22,7 +23,10 @@ import {
   scrollX11
 } from './x11.js'
 
+export type { ClickMode } from './click-offset.js'
+
 let smoothMouse = false
+let clickOffset: ClickOffsetSettings = { enabled: false, max: 0, redDot: 0 }
 let kimetraInstance: KimetraInstance | null = null
 let kimetraInstanceLoading: Promise<KimetraInstance | null> | null = null
 
@@ -93,6 +97,11 @@ export function setSmoothMouse(enabled: boolean): void {
   smoothMouse = enabled
 }
 
+/** 设置点击随机偏移。由 bot 按 config.ini 在每轮启动前写入。 */
+export function setClickOffset(settings: ClickOffsetSettings): void {
+  clickOffset = { ...settings }
+}
+
 export function describeInput(): InputDescription {
   const session = sessionInfo()
   const uinput = hasUinputAccess()
@@ -142,13 +151,20 @@ export async function moveMouse(x: number, y: number): Promise<void> {
   else await movePointerX11(x, y)
 }
 
-export async function clickAt(x: number, y: number, count = 1, button: 1 | 2 | 3 = 1): Promise<void> {
+export async function clickAt(
+  x: number,
+  y: number,
+  count = 1,
+  button: 1 | 2 | 3 = 1,
+  mode: ClickMode = 'normal'
+): Promise<void> {
   if (!sessionInfo().xlib) throw new Error('当前会话没有 X 坐标空间，无法点击')
+  const target = applyClickOffset({ x, y }, clickOffset, mode)
   if (smoothMouse) {
-    await movePointerSmoothX11(x, y)
-    await clickX11(x, y, button, count, false)
+    await movePointerSmoothX11(target.x, target.y)
+    await clickX11(target.x, target.y, button, count, false)
   } else {
-    await clickX11(x, y, button, count)
+    await clickX11(target.x, target.y, button, count)
   }
 }
 

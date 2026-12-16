@@ -62,6 +62,12 @@ export interface BotConfig {
   intervalMs: number
   /** 指针移动是否使用 WindMouse 轨迹。 */
   mouseSmoothMove: boolean
+  /** 点击时是否随机偏移（Windows `random_offset`）。 */
+  randomOffset: boolean
+  /** 普通点击的偏移像素上限（Windows `random_offset_max`）。 */
+  randomOffsetMax: number
+  /** 红点点击向左上的偏移像素上限（Windows `red_dot_offset`）。 */
+  redDotOffset: number
   /** 内置模型数据集路径；相对 config 目录或项目 cwd。 */
   datasetPath: string
   imagesDir: string
@@ -119,6 +125,9 @@ export const DEFAULTS: Omit<BotConfig, 'configDir' | 'configPath' | 'extra' | 'i
   scanExisting: false,
   intervalMs: 2000,
   mouseSmoothMove: false,
+  randomOffset: true,
+  randomOffsetMax: 10,
+  redDotOffset: 20,
   datasetPath: DEFAULT_DATASET
 }
 
@@ -240,6 +249,9 @@ export function loadConfig(configPath = 'config.ini'): BotConfig {
     scanExisting: boolValue(g, 'scan_existing', DEFAULTS.scanExisting),
     intervalMs: Math.max(500, Math.round(numberValue(g, 'interval_ms', DEFAULTS.intervalMs))),
     mouseSmoothMove: boolValue(g, 'mouse_smooth_move', DEFAULTS.mouseSmoothMove),
+    randomOffset: boolValue(g, 'random_offset', DEFAULTS.randomOffset),
+    randomOffsetMax: Math.max(0, Math.min(255, Math.round(numberValue(g, 'random_offset_max', DEFAULTS.randomOffsetMax)))),
+    redDotOffset: Math.max(0, Math.min(255, Math.round(numberValue(g, 'red_dot_offset', DEFAULTS.redDotOffset)))),
     datasetPath: textValue(g, 'dataset_path', DEFAULTS.datasetPath),
     imagesDir: path.join(configDir, 'Images'),
     configDir,
@@ -288,6 +300,9 @@ export function saveConfig(config: BotConfig, file = config.configPath): void {
     `scan_existing = ${formatValue(config.scanExisting)}`,
     `interval_ms = ${formatValue(config.intervalMs)}`,
     `mouse_smooth_move = ${formatValue(config.mouseSmoothMove)}`,
+    `random_offset = ${formatValue(config.randomOffset)}`,
+    `random_offset_max = ${formatValue(config.randomOffsetMax)}`,
+    `red_dot_offset = ${formatValue(config.redDotOffset)}`,
     `dataset_path = ${formatValue(config.datasetPath)}`,
     ''
   ]

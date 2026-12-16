@@ -65,7 +65,44 @@ test('默认值对齐 Windows 版 Config::default', () => {
   assert.equal(DEFAULTS.uploadImageWhenAnswerIsNone, true)
   assert.equal(DEFAULTS.sendLog, false)
   assert.equal(DEFAULTS.updateCheckUrl, DEFAULT_UPDATE_URL)
+  assert.equal(DEFAULTS.randomOffset, true)
+  assert.equal(DEFAULTS.randomOffsetMax, 10)
+  assert.equal(DEFAULTS.redDotOffset, 20)
   assert.ok(DEFAULTS.system.includes('猫娘 neko'))
+})
+
+test('随机点击偏移配置能读回并写回', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qqpilot-config-offset-'))
+  const file = path.join(dir, 'config.ini')
+  fs.writeFileSync(file, [
+    '[general]',
+    'random_offset = False',
+    'random_offset_max = 7',
+    'red_dot_offset = 13'
+  ].join('\n'))
+  const loaded = loadConfig(file)
+  assert.equal(loaded.randomOffset, false)
+  assert.equal(loaded.randomOffsetMax, 7)
+  assert.equal(loaded.redDotOffset, 13)
+
+  loaded.randomOffset = true
+  loaded.randomOffsetMax = 255
+  loaded.redDotOffset = 42
+  saveConfig(loaded, file)
+  const text = fs.readFileSync(file, 'utf8')
+  assert.ok(text.includes('random_offset = True'))
+  assert.ok(text.includes('random_offset_max = 255'))
+  assert.ok(text.includes('red_dot_offset = 42'))
+  const reloaded = loadConfig(file)
+  assert.equal(reloaded.randomOffset, true)
+  assert.equal(reloaded.randomOffsetMax, 255)
+  assert.equal(reloaded.redDotOffset, 42)
+
+  // 超出 u8 范围的值读回时截断，与 Windows offset_max 一致。
+  fs.writeFileSync(file, '[general]\nrandom_offset_max = -3\nred_dot_offset = 999\n')
+  const clamped = loadConfig(file)
+  assert.equal(clamped.randomOffsetMax, 0)
+  assert.equal(clamped.redDotOffset, 255)
 })
 
 test('writeDefaultConfig 把提示词写到 system.txt', () => {
