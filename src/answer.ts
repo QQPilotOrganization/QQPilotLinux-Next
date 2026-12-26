@@ -18,6 +18,7 @@ import path from 'node:path'
 import type { BotConfig } from './config.js'
 import { chatContentToText, type ChatContent } from './chat.js'
 import { TinyLangJaccard, defaultDatasetPath } from './builtin.js'
+import { extractContent } from './hallucination-guard.js'
 
 export interface Attachments {
   images: string[]
@@ -256,7 +257,10 @@ export class AnswerClient {
       const choices = Array.isArray(raw.choices) ? raw.choices : []
       const first = choices[0] !== null && typeof choices[0] === 'object' ? choices[0] as JsonRecord : null
       const message = first?.message !== null && typeof first?.message === 'object' ? first.message as JsonRecord : null
-      const text = (ollama ? contentToText(message?.content) : contentToText(message?.content)).trim()
+      const answer = contentToText(message?.content).trim()
+      const text = this.config.deserializedStructuredOutputCausedByIllusions
+        ? extractContent(answer).trim()
+        : answer
       const reasoning = typeof message?.reasoning_content === 'string' ? message.reasoning_content
         : typeof message?.thinking === 'string' ? message.thinking : null
       const usage = raw.usage !== null && typeof raw.usage === 'object' ? raw.usage as JsonRecord : null

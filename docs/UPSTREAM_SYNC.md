@@ -2,11 +2,13 @@
 
 上游仓库：`QQPilotOrganization/QQPilot`
 
-最近一次同步基点：`a479aa8`（2026-12-23）。
+最近一次同步基点：`41129ce`（2026-12-25）。
 
 自上次同步（`9778ccd`）以来，Windows 侧提交：
 
 ```text
+41129ce add bundle to gitignore
+9c639c8 hallucination guard
 a479aa8 remove guard_empty_text
 33a1fa7 fix random_offset_round_trip() fail
 b25088c LiberNT support
@@ -38,12 +40,17 @@ f5de24a RapidOCR-json-Dll
 - **点击随机偏移**：`random_offset` / `random_offset_max` / `red_dot_offset`；普通点击在
   目标点附近随机偏移，红点只向左上偏移，模板匹配点击保持精确。Windows 新版改用
   `rand` crate 取随机数，TypeScript 侧对应使用 `Math.random`，范围语义一致。
+- **解析 LLM 幻觉导致的结构化输出**：
+  `deserialized_structured_output_caused_by_illusions` 默认开启；当回复开头是
+  `[time]` / `[username]` / `[content]` 标记时只发送 `[content]` 段，重复的
+  `[content]` 拼接发送；关闭后原样发送。内置模型回复不经过该解析。
 - **精确红点色**：优先 Windows 的 `RGB(247,76,48)`，失败才回落容差扫描。
 - **Windows 模板**：`copy.png`、`uploadImage.png`、`recording.png` 放入 `data/templates/`。
 - **设置页分栏（Option tabs）**：Next 设置页本来就是左侧导航分页，无需额外改动。
 - **允许空输入（remove guard_empty_text）**：Next 的 ini 读写已支持空字符串，
   `name` / `modelname` / `api_key` 默认就是空值；`server_url` 为空时仍会明确报错，
   避免启动后没有可用模型后端。
+- **`*.bundle` 加入 gitignore**：已同步。
 
 ## 更新检查
 
@@ -66,6 +73,7 @@ f5de24a RapidOCR-json-Dll
 ```ini
 upload_image_when_answer_is_none = True
 send_log = False
+deserialized_structured_output_caused_by_illusions = True
 random_offset = True
 random_offset_max = 10
 red_dot_offset = 20

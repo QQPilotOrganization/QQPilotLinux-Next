@@ -2,6 +2,7 @@ node_modules/
 dist/
 tmp/
 *.log
+*.bundle
 *.png
 !src/web/public/FishCake.png
 !data/templates/*.png

@@ -53,6 +53,10 @@ Windows 版 `zh-CN.json` 的 `option.*` 文案；应用图标沿用旧 Linux 版
 上下左右各最多偏移的像素）、`red_dot_offset`（红点只向左上偏移的像素）；模板匹配得到的
 小目标（如复制按钮）不偏移。
 
+`deserialized_structured_output_caused_by_illusions` 默认开启：LLM 回复如果以
+`[time]` / `[username]` / `[content]` 这些结构化标记开头，只发送 `[content]` 段；
+关闭后原样发送。
+
 常用参数：
 
 ```bash
@@ -246,6 +250,7 @@ src/
   chat.ts           聊天记录解析（对齐 Rust conversation.rs，含单 \r 换行）
   answer.ts         builtin / OpenAI 兼容 / Ollama 请求
   builtin.ts        TinyLangJaccard（Windows 数据集）
+  hallucination-guard.ts 解析 LLM 幻觉导致的结构化输出
   windmouse.ts      WindMouse 轨迹（C++ 移植）
   template-match.ts Windows Vision.dll 风格的多尺度 SAD 模板匹配
   web/server.ts     设置界面 + 运行控制

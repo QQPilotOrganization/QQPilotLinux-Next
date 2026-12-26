@@ -84,6 +84,7 @@ function applyConfig(payload) {
   $('at-detect').checked = !!config.atDetect
   $('image-on-empty').checked = !!config.uploadImageWhenAnswerIsNone
   $('send-log').checked = !!config.sendLog
+  $('hallucination-guard').checked = !!config.deserializedStructuredOutputCausedByIllusions
   $('sleep').value = config.sleep
   $('auto-focusing').checked = !!config.autoFocusing
   $('remote-images').checked = !!config.remoteImages
@@ -133,6 +134,7 @@ function collect() {
     atDetect: $('at-detect').checked,
     uploadImageWhenAnswerIsNone: $('image-on-empty').checked,
     sendLog: $('send-log').checked,
+    deserializedStructuredOutputCausedByIllusions: $('hallucination-guard').checked,
     sleep: Number($('sleep').value),
     autoFocusing: $('auto-focusing').checked,
     remoteImages: $('remote-images').checked,

@@ -44,6 +44,8 @@ export interface BotConfig {
   uploadImageWhenAnswerIsNone: boolean
   /** 是否把本次运行日志附加到回复里（Windows `send_log`）。 */
   sendLog: boolean
+  /** 解析 LLM 幻觉导致的结构化输出（Windows `deserialized_structured_output_caused_by_illusions`）。 */
+  deserializedStructuredOutputCausedByIllusions: boolean
   /** 从 QQPILOT_LLM_API_KEY 读取 API Key（Windows `api_key_in_env`）。 */
   apiKeyInEnv: boolean
   /** GitHub Release API；留空禁用更新检查。 */
@@ -115,6 +117,7 @@ export const DEFAULTS: Omit<BotConfig, 'configDir' | 'configPath' | 'extra' | 'i
   remoteFiles: false,
   uploadImageWhenAnswerIsNone: true,
   sendLog: false,
+  deserializedStructuredOutputCausedByIllusions: true,
   apiKeyInEnv: false,
   updateCheckUrl: DEFAULT_UPDATE_URL,
   remoteServerTimeout: 300,
@@ -238,6 +241,11 @@ export function loadConfig(configPath = 'config.ini'): BotConfig {
     remoteFiles: boolValue(g, 'remote_files', DEFAULTS.remoteFiles),
     uploadImageWhenAnswerIsNone: boolValue(g, 'upload_image_when_answer_is_none', DEFAULTS.uploadImageWhenAnswerIsNone),
     sendLog: boolValue(g, 'send_log', DEFAULTS.sendLog),
+    deserializedStructuredOutputCausedByIllusions: boolValue(
+      g,
+      'deserialized_structured_output_caused_by_illusions',
+      DEFAULTS.deserializedStructuredOutputCausedByIllusions
+    ),
     apiKeyInEnv: boolValue(g, 'api_key_in_env', DEFAULTS.apiKeyInEnv),
     updateCheckUrl: textValue(g, 'update_check_url', DEFAULTS.updateCheckUrl),
     remoteServerTimeout: Math.max(1, Math.round(numberValue(g, 'remote_server_timeout', DEFAULTS.remoteServerTimeout))),
@@ -291,6 +299,7 @@ export function saveConfig(config: BotConfig, file = config.configPath): void {
     `remote_files = ${formatValue(config.remoteFiles)}`,
     `upload_image_when_answer_is_none = ${formatValue(config.uploadImageWhenAnswerIsNone)}`,
     `send_log = ${formatValue(config.sendLog)}`,
+    `deserialized_structured_output_caused_by_illusions = ${formatValue(config.deserializedStructuredOutputCausedByIllusions)}`,
     `api_key_in_env = ${formatValue(config.apiKeyInEnv)}`,
     `update_check_url = ${formatValue(config.updateCheckUrl)}`,
     `remote_server_timeout = ${formatValue(config.remoteServerTimeout)}`,

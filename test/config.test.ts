@@ -64,6 +64,7 @@ test('默认值对齐 Windows 版 Config::default', () => {
   assert.equal(DEFAULTS.simulateOutputSpeed, false)
   assert.equal(DEFAULTS.uploadImageWhenAnswerIsNone, true)
   assert.equal(DEFAULTS.sendLog, false)
+  assert.equal(DEFAULTS.deserializedStructuredOutputCausedByIllusions, true)
   assert.equal(DEFAULTS.updateCheckUrl, DEFAULT_UPDATE_URL)
   assert.equal(DEFAULTS.randomOffset, true)
   assert.equal(DEFAULTS.randomOffsetMax, 10)
@@ -103,6 +104,22 @@ test('随机点击偏移配置能读回并写回', () => {
   const clamped = loadConfig(file)
   assert.equal(clamped.randomOffsetMax, 0)
   assert.equal(clamped.redDotOffset, 255)
+})
+
+test('LLM 幻觉结构化输出解析开关能读回并写回', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qqpilot-config-hallucination-'))
+  const file = path.join(dir, 'config.ini')
+  fs.writeFileSync(file, [
+    '[general]',
+    'deserialized_structured_output_caused_by_illusions = False'
+  ].join('\n'))
+  const loaded = loadConfig(file)
+  assert.equal(loaded.deserializedStructuredOutputCausedByIllusions, false)
+
+  loaded.deserializedStructuredOutputCausedByIllusions = true
+  saveConfig(loaded, file)
+  assert.ok(fs.readFileSync(file, 'utf8').includes('deserialized_structured_output_caused_by_illusions = True'))
+  assert.equal(loadConfig(file).deserializedStructuredOutputCausedByIllusions, true)
 })
 
 test('writeDefaultConfig 把提示词写到 system.txt', () => {

@@ -130,6 +130,10 @@ class BotManager {
       remoteFiles: bool(patch.remoteFiles, this.config.remoteFiles),
       uploadImageWhenAnswerIsNone: bool(patch.uploadImageWhenAnswerIsNone, this.config.uploadImageWhenAnswerIsNone),
       sendLog: bool(patch.sendLog, this.config.sendLog),
+      deserializedStructuredOutputCausedByIllusions: bool(
+        patch.deserializedStructuredOutputCausedByIllusions,
+        this.config.deserializedStructuredOutputCausedByIllusions
+      ),
       apiKeyInEnv: bool(patch.apiKeyInEnv, this.config.apiKeyInEnv),
       updateCheckUrl: typeof patch.updateCheckUrl === 'string' ? patch.updateCheckUrl.trim() : this.config.updateCheckUrl,
       remoteServerTimeout: int(patch.remoteServerTimeout, this.config.remoteServerTimeout, 1, 3600),
@@ -177,6 +181,7 @@ function publicConfig(config: BotConfig): Record<string, unknown> {
     remoteFiles: config.remoteFiles,
     uploadImageWhenAnswerIsNone: config.uploadImageWhenAnswerIsNone,
     sendLog: config.sendLog,
+    deserializedStructuredOutputCausedByIllusions: config.deserializedStructuredOutputCausedByIllusions,
     apiKeyInEnv: config.apiKeyInEnv,
     remoteServerTimeout: config.remoteServerTimeout,
     restSchedule: config.restSchedule,
