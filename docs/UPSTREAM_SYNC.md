@@ -2,9 +2,24 @@
 
 上游仓库：`QQPilotOrganization/QQPilot`
 
-本次同步的 Windows 提交：
+最近一次同步基点：`a479aa8`（2026-12-23）。
+
+自上次同步（`9778ccd`）以来，Windows 侧提交：
 
 ```text
+a479aa8 remove guard_empty_text
+33a1fa7 fix random_offset_round_trip() fail
+b25088c LiberNT support
+91382fe Update Documentation
+233228b Option tabs
+4b41288 remove default  None in api-key section
+a9ae782 use rand crate
+7e3f379 mouse random offset
+48f0d7f remove diff
+436484a Update Readme & DLC
+3badb31 get_chat_name2 rapidOCR
+e1b5199 Add License
+f5de24a RapidOCR-json-Dll
 3b3e8d2 get update
 2d645d7 update document
 617fdd1 Update DLC
@@ -21,9 +36,14 @@
 - **更完整的 `go_back`**：发送后反复点击首个聊天项，使用 upload/copy/recording 模板判断是否仍停留在会话。
 - **红点防抖**：点击前等待并复检同一位置。
 - **点击随机偏移**：`random_offset` / `random_offset_max` / `red_dot_offset`；普通点击在
-  目标点附近随机偏移，红点只向左上偏移，模板匹配点击保持精确。
+  目标点附近随机偏移，红点只向左上偏移，模板匹配点击保持精确。Windows 新版改用
+  `rand` crate 取随机数，TypeScript 侧对应使用 `Math.random`，范围语义一致。
 - **精确红点色**：优先 Windows 的 `RGB(247,76,48)`，失败才回落容差扫描。
 - **Windows 模板**：`copy.png`、`uploadImage.png`、`recording.png` 放入 `data/templates/`。
+- **设置页分栏（Option tabs）**：Next 设置页本来就是左侧导航分页，无需额外改动。
+- **允许空输入（remove guard_empty_text）**：Next 的 ini 读写已支持空字符串，
+  `name` / `modelname` / `api_key` 默认就是空值；`server_url` 为空时仍会明确报错，
+  避免启动后没有可用模型后端。
 
 ## 更新检查
 
@@ -36,6 +56,9 @@
 
 - Windows DLC/EXE/PE 二进制更新（`get_chat_name.exe` 等）不适用于 Linux；
   Linux 使用 `scripts/get_chat_name.ts`。
+- Windows `get_chat_name2` 新增的 `api=dll`（随附 `RapidOCR-json.dll`）依赖 Windows DLL，
+  Linux 版不加载；仍支持 `api=cc` 和 `api=umiocr`。
+- `LiberNT support` 是 Windows 版 readme 的展示图和宣传文案，未加入 Linux 版。
 - Windows 专用的 `forceollamaapi`、自动登录等仍未接入。
 
 ## 配置新增
