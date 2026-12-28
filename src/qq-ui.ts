@@ -298,6 +298,18 @@ export function splitReplyMessages(text: string, maxOutput: number): string[] {
   return messages
 }
 
+/** 逐字模拟输出时的单个动作；空格用真实空格键，QQ 会忽略单空格剪贴板粘贴。 */
+export type SimulatedInput =
+  | { kind: 'paste'; character: string }
+  | { kind: 'space' }
+
+/** 把一行文本拆成逐字输入动作，保留开头、结尾和连续空格。 */
+export function simulatedInputs(text: string): SimulatedInput[] {
+  return [...text].map((character) =>
+    character === ' ' ? { kind: 'space' } : { kind: 'paste', character }
+  )
+}
+
 export async function sendReply(
   snapshot: QQSnapshot,
   reply: string,
@@ -314,11 +326,17 @@ export async function sendReply(
       if (line.trim() === '' && lines.length === 1) continue
       if (options.simulateOutputSpeed === true) {
         // 对齐 Windows 的逐字粘贴；每字之间留出输入框重绘时间。
-        for (const character of line) {
-          await writeText(character)
-          await sleep(100)
-          await pressHotkey(['ctrl', 'v'])
-          await sleep(120)
+        for (const input of simulatedInputs(line)) {
+          if (input.kind === 'space') {
+            // 剪贴板里只有空格时 QQ 会忽略这次粘贴，所以用真实空格键。
+            await pressKey('space')
+            await sleep(300)
+          } else {
+            await writeText(input.character)
+            await sleep(100)
+            await pressHotkey(['ctrl', 'v'])
+            await sleep(120)
+          }
         }
         await sleep(300)
       } else {

@@ -2,11 +2,15 @@
 
 上游仓库：`QQPilotOrganization/QQPilot`
 
-最近一次同步基点：`41129ce`（2026-12-25）。
+最近一次同步基点：`bac1764`（2026-12-27）。
 
 自上次同步（`9778ccd`）以来，Windows 侧提交：
 
 ```text
+bac1764 fix spaces missing
+91b8878 add comments
+023a2cd dhash
+a37356c Remove Android Link & add Linux Link
 41129ce add bundle to gitignore
 9c639c8 hallucination guard
 a479aa8 remove guard_empty_text
@@ -44,6 +48,9 @@ f5de24a RapidOCR-json-Dll
   `deserialized_structured_output_caused_by_illusions` 默认开启；当回复开头是
   `[time]` / `[username]` / `[content]` 标记时只发送 `[content]` 段，重复的
   `[content]` 拼接发送；关闭后原样发送。内置模型回复不经过该解析。
+- **模拟逐字输出保留空格**：`simulate_output_speed` 下空格改用真实空格键
+  （QQ 会忽略剪贴板里只有一个空格时的粘贴），开头、结尾和连续空格都不丢失；
+  中文、标点、制表符等仍走逐字粘贴。
 - **精确红点色**：优先 Windows 的 `RGB(247,76,48)`，失败才回落容差扫描。
 - **Windows 模板**：`copy.png`、`uploadImage.png`、`recording.png` 放入 `data/templates/`。
 - **设置页分栏（Option tabs）**：Next 设置页本来就是左侧导航分页，无需额外改动。
@@ -65,6 +72,10 @@ f5de24a RapidOCR-json-Dll
   Linux 使用 `scripts/get_chat_name.ts`。
 - Windows `get_chat_name2` 新增的 `api=dll`（随附 `RapidOCR-json.dll`）依赖 Windows DLL，
   Linux 版不加载；仍支持 `api=cc` 和 `api=umiocr`。
+- `dhash` / Websocket API：上游新增的 dHash 导出（`VisionQQ_C/Vision/dhash.*`）目前只存在于
+  Windows Vision DLL，`qqpilot5` 尚未调用；`documentation/websocketAPI.md` 也标注该 API
+  当前不可用。Next 没有 websocket / 聊天标识符功能，暂不移植。
+- `Remove Android Link & add Linux Link` 是 Windows readme 里的仓库链接调整，Next 无需改动。
 - `LiberNT support` 是 Windows 版 readme 的展示图和宣传文案，未加入 Linux 版。
 - Windows 专用的 `forceollamaapi`、自动登录等仍未接入。
 
