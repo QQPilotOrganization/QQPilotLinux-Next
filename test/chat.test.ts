@@ -47,3 +47,20 @@ test('非 file:// 图片 src 也保留路径', () => {
   const { imagePaths } = extractImagePaths('<img src="/tmp/a.png">')
   assert.deepEqual(imagePaths, ['/tmp/a.png'])
 })
+
+test('兼容 QQ Linux 复制出的完整日期时间', () => {
+  const sample = [
+    '龙涎香: 2026-12-27 13:21:19',
+    '截图',
+    '',
+    'Screenshot: 2026-12-27 14:24:53',
+    '[图片]'
+  ].join('\n')
+  const messages = parseChatLog(sample, '龙涎香')
+  assert.equal(messages.length, 2)
+  assert.equal(messages[0]!.username, '龙涎香')
+  assert.equal(messages[0]!.time, '2026-12-27 13:21:19')
+  assert.equal(messages[0]!.ownByMyself, true)
+  assert.equal(messages[1]!.username, 'Screenshot')
+  assert.equal(messages[1]!.ownByMyself, false)
+})

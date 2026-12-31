@@ -92,6 +92,21 @@ f5de24a RapidOCR-json-Dll
 - `npm start -- --check-update` 手动检查；bot 启动时也会后台检查一次。
 - 只检查、不自动下载。当前 release 名称 `Test` 不是数字版本，因此不会误报更新。
 
+## Linux 兼容修正（X11 实机验证时发现）
+
+- QQ Linux 3.2.36 的“复制”结果消息头是 `YYYY-MM-DD HH:mm:ss`（Windows 常见为
+  `MM-dd HH:mm:ss`），`chat.ts` 的解析器现在同时接受两种格式。
+- Qt/Chromium 的 AT-SPI 树里，`forward-ops` 下每个操作项（ListItem）的 Name 为空，
+  “复制”文字在子节点的 static 文本中；复制按钮查找改为按子节点文字匹配
+  “复制”/“Copy”。
+- AT-SPI 对会话项的 `click` 动作有时返回成功但并未真正切换会话；
+  `openChatByTitle` / `invokeUnreadChat` 会校验当前聊天标题是否切换，失败则回退到
+  该会话标题的坐标点击。
+- 发送按钮 `.send-msg` 仅在输入框有文字时 `enabled`；`triggerSendButton` 按
+  enabled 判断，AT-SPI 触发失败时仍回退 Ctrl+Enter。
+- 已实机验证：框选 + AT-SPI 触发复制按钮 + 剪贴板解析、输入文字后通过 AT-SPI 发送
+  按钮真实发送（DeepSleep 会话）。
+
 ## 暂不同步
 
 - Windows DLC/EXE/PE 二进制更新（`get_chat_name.exe` 等）不适用于 Linux；

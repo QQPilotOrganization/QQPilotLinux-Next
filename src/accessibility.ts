@@ -271,7 +271,13 @@ export async function invokeUnreadChat(atDetect: boolean): Promise<boolean> {
   const tree = await openQqTree()
   const found = await findUnreadItem(tree, atDetect)
   if (found === null) return false
-  return tree.invokeAction(found.item, ['click', 'press'])
+  const title = await chatTitle(tree, found.item)
+  const invoked = await tree.invokeAction(found.item, ['click', 'press'])
+  if (!invoked) return false
+  if (title === null || title.trim() === '') return true
+  // AT-SPI 的 click 动作有时返回成功但会话没有真正切换；确认标题变了才让调用方
+  // 跳过鼠标点击，否则返回 false 让上层退回坐标点击。
+  return waitForChatTitle(title, 1500)
 }
 
 async function chatItemPoint(tree: AtSpiTree, item: AccessibleRef): Promise<{ x: number; y: number } | null> {
@@ -348,6 +354,21 @@ export async function currentChat(): Promise<CurrentChat | null> {
   return currentChatWithTree(tree)
 }
 
+async function waitForChatTitle(title: string, timeoutMs: number): Promise<boolean> {
+  const wanted = title.trim()
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    try {
+      const chat = await currentChat()
+      if (chat !== null && chat.name.trim() === wanted) return true
+    } catch {
+      // 树暂时读不到就继续重试
+    }
+    if (Date.now() >= deadline) return false
+    await sleep(150)
+  }
+}
+
 /** 按聊天名称在会话列表里找会话；只查树里已有会话，不滚动列表。 */
 export async function openChatByTitle(title: string, directAction: boolean): Promise<boolean> {
   let tree = await openQqTree()
@@ -366,28 +387,23 @@ export async function openChatByTitle(title: string, directAction: boolean): Pro
     if (item === null) return false
   }
 
-  let clicked = false
-  if (directAction) clicked = await tree.invokeAction(item, ['click', 'press'])
-  if (!clicked) {
-    const point = await chatItemPoint(tree, item)
-    if (point !== null) {
-      await clickAt(point.x, point.y, 1, 1, 'precise')
-      clicked = true
+  if (directAction) {
+    const invoked = await tree.invokeAction(item, ['click', 'press'])
+    if (invoked) {
+      if (await waitForChatTitle(title, 1500)) return true
+      // 动作返回成功但会话没切过来：重新读树，下面退回坐标点击。
+      tree = await openQqTree()
+      list = await findFirstByClassToken(tree, tree.root, 'recent-contact-list')
+      if (list === null) return false
+      item = await findChatItemByTitle(tree, list, title)
+      if (item === null) return false
     }
   }
-  if (!clicked) return false
 
-  const deadline = Date.now() + 3000
-  while (Date.now() < deadline) {
-    await sleep(150)
-    try {
-      const chat = await currentChat()
-      if (chat !== null && chat.name.trim() === title.trim()) break
-    } catch {
-      // 树暂时读不到就继续重试，超时后返回成功（与上游一致）。
-    }
-  }
-  return true
+  const point = await chatItemPoint(tree, item)
+  if (point === null) return false
+  await clickAt(point.x, point.y, 1, 1, 'precise')
+  return waitForChatTitle(title, 3000)
 }
 
 /** 发送按钮 `.send-msg`：优先 AT-SPI 动作；否则点按钮中心；不可用返回 false。 */
@@ -395,10 +411,8 @@ export async function triggerSendButton(directAction: boolean): Promise<boolean>
   const tree = await openQqTree()
   const button = await findFirstByClassToken(tree, tree.root, 'send-msg')
   if (button === null) return false
-  // Chromium/Qt 的 AT-SPI 映射里，可点击的按钮才会暴露 press/click 动作；
-  // 输入框为空时按钮既没有动作，enabled 状态也不一定置位。
-  const actionNames = await tree.getActionNames(button)
-  if (actionNames.length === 0 && !(await tree.isEnabled(button))) return false
+  // 输入框为空时按钮是 disabled（enabled 状态不置位）；有文字后才可用。
+  if (!(await tree.isEnabled(button))) return false
   if (directAction) {
     const ok = await tree.invokeAction(button, ['press', 'click'])
     if (ok) return true
@@ -416,17 +430,27 @@ export async function triggerSendButton(directAction: boolean): Promise<boolean>
 }
 
 async function findCopyItem(tree: AtSpiTree, ops: AccessibleRef): Promise<AccessibleRef | null> {
+  // Windows UIA 里“复制” ListItem 的 Name 就是“复制”；Qt/Chromium 的 AT-SPI
+  // 里 ListItem 的 Name 为空，文字在子节点的 static 文本中（“复制”/“Copy”）。
+  const isCopyLabel = (label: string): boolean => {
+    const trimmed = label.trim()
+    return trimmed === '复制' || trimmed.toLowerCase() === 'copy'
+  }
+  const isListItem = (role: string): boolean => {
+    const value = role.toLowerCase()
+    return value === 'list item' || value === 'listitem'
+  }
   const stack: Array<{ ref: AccessibleRef; depth: number }> = [{ ref: ops, depth: 0 }]
   let visited = 0
   while (stack.length > 0) {
     const current = stack.pop()!
     if (visited >= MAX_NODES || current.depth > MAX_DEPTH) break
     visited += 1
-    const name = await tree.getName(current.ref)
-    const role = (await tree.getRole(current.ref)).toLowerCase()
-    if ((name === '复制' || name.toLowerCase() === 'copy')
-      && (role === 'list item' || role === 'listitem')) {
-      return current.ref
+    const role = await tree.getRole(current.ref)
+    if (isListItem(role)) {
+      if (isCopyLabel(await tree.getName(current.ref))) return current.ref
+      const labels = await collectAllTextNames(tree, current.ref)
+      if (labels.some(isCopyLabel)) return current.ref
     }
     if (current.depth < MAX_DEPTH) {
       const children = await childrenOf(tree, current.ref)

@@ -22,7 +22,9 @@ export interface ChatContent {
   ownByMyself: boolean
 }
 
-const HEADER = /^(.+?):\s+(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})$/
+// QQ Windows 的复制结果通常是 `MM-dd HH:mm:ss`；QQ Linux 3.2.36 会带完整年份
+// `YYYY-MM-DD HH:mm:ss`，两种都要能解析。
+const HEADER = /^(.+?):\s+((?:\d{4}-)?\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})$/
 const IMG_TAG = /<img\s+[^>]*?src\s*=\s*['"]([^'"]+)['"][^>]*>/gi
 
 function normalizeFilePath(src: string): string {
