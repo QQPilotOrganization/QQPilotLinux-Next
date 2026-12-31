@@ -69,7 +69,46 @@ test('默认值对齐 Windows 版 Config::default', () => {
   assert.equal(DEFAULTS.randomOffset, true)
   assert.equal(DEFAULTS.randomOffsetMax, 10)
   assert.equal(DEFAULTS.redDotOffset, 20)
+  assert.equal(DEFAULTS.accessibilityTree, true)
+  assert.equal(DEFAULTS.accessibilityDirectAction, true)
+  assert.equal(DEFAULTS.accessibilityBestEffortUsernames, false)
+  assert.equal(DEFAULTS.accessibilityFastMode, false)
+  assert.equal(DEFAULTS.accessibilityAddChatName, true)
+  assert.equal(DEFAULTS.websocketPort, 8765)
   assert.ok(DEFAULTS.system.includes('猫娘 neko'))
+})
+
+test('无障碍与 WebSocket 配置能读回并写回', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qqpilot-config-a11y-'))
+  const file = path.join(dir, 'config.ini')
+  fs.writeFileSync(file, [
+    '[general]',
+    'accessibility_tree = False',
+    'accessibility_direct_action = False',
+    'accessibility_best_effort_usernames = True',
+    'accessibility_fast_mode = True',
+    'accessibility_add_chat_name = False',
+    'websocket_port = 9000'
+  ].join('\n'))
+  const loaded = loadConfig(file)
+  assert.equal(loaded.accessibilityTree, false)
+  assert.equal(loaded.accessibilityDirectAction, false)
+  assert.equal(loaded.accessibilityBestEffortUsernames, true)
+  assert.equal(loaded.accessibilityFastMode, true)
+  assert.equal(loaded.accessibilityAddChatName, false)
+  assert.equal(loaded.websocketPort, 9000)
+
+  loaded.accessibilityTree = true
+  saveConfig(loaded, file)
+  const text = fs.readFileSync(file, 'utf8')
+  assert.ok(text.includes('accessibility_tree = True'))
+  assert.ok(text.includes('accessibility_fast_mode = True'))
+  assert.ok(text.includes('websocket_port = 9000'))
+
+  fs.writeFileSync(file, '[general]\nwebsocket_port = 0\n')
+  assert.equal(loadConfig(file).websocketPort, 1)
+  fs.writeFileSync(file, '[general]\nwebsocket_port = 99999\n')
+  assert.equal(loadConfig(file).websocketPort, 65535)
 })
 
 test('随机点击偏移配置能读回并写回', () => {

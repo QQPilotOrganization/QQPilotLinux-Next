@@ -10,6 +10,7 @@
 import fs from 'node:fs'
 import { loadConfig, writeDefaultConfig } from './config.js'
 import { QQBot } from './bot.js'
+import { WebSocketRunner } from './websocket.js'
 import { Logger } from './logger.js'
 import { moveQQToTopLeft } from './qq.js'
 import { describeInput } from './input.js'
@@ -44,6 +45,7 @@ function help(): void {
   --no-scan-existing   只处理新出现的红点
   --no-position        不自动把 QQ 摆到左上角
   --left [w] [h]       只把 QQ 摆到左上角并退出
+  --remote             WebSocket 模式绑定 0.0.0.0（无鉴权，危险；默认只监听 127.0.0.1）
   --check              打印会话/输入/窗口/QQ 状态后退出
   --init               写一份默认 config.ini 后退出
   --check-update       检查 GitHub Release 后退出
@@ -115,6 +117,21 @@ async function main(): Promise<void> {
   if (has(args, '--no-position')) config.autoPosition = false
 
   const logger = new Logger(config.configDir + '/log.txt', has(args, '--verbose'))
+  if (config.serverUrl.trim().toLowerCase() === 'websocket') {
+    if (!config.accessibilityTree) {
+      logger.error('启用 WebSocket 模式需要同时启用无障碍树（accessibility_tree = True）')
+      process.exit(1)
+    }
+    const runner = new WebSocketRunner(config, { remote: has(args, '--remote'), logger })
+    const stop = (): void => {
+      logger.info('收到退出信号，等待当前轮结束…')
+      runner.stop()
+    }
+    process.on('SIGINT', stop)
+    process.on('SIGTERM', stop)
+    await runner.run()
+    process.exit(0)
+  }
   const bot = new QQBot(config, {
     dryRun: has(args, '--dry-run'),
     logger,

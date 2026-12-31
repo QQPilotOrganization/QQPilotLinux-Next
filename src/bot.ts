@@ -13,16 +13,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { BotConfig } from './config.js'
 import { AnswerClient, type AnswerResult } from './answer.js'
-import { parseChatLog, type ChatContent } from './chat.js'
 import { Logger } from './logger.js'
-import { QQLayout, type Rect } from './layout.js'
+import type { Rect } from './layout.js'
 import {
   captureQQ,
   clickRedComponent,
-  clickScreenshotPoint,
   disposeSnapshot,
   focusQQ,
-  readConversation,
   sendFiles,
   sendImageFile,
   sendReply,
@@ -33,7 +30,18 @@ import { inRestSchedule } from './schedule.js'
 import { moveQQToTopLeft } from './qq.js'
 import { setClickOffset, setSmoothMouse } from './input.js'
 import { sessionInfo } from './session.js'
-import { findTemplate } from './template-match.js'
+import {
+  accessibilitySelfName,
+  currentChatNameForPrompt,
+  findUnreadPoint,
+  leaveConversation,
+  openUnreadChat,
+  readOpenChat,
+  usesAccessibility,
+  type ChatActionContext,
+  type ReadResult
+} from './chat-actions.js'
+import { accessibilityTreeAvailable, formatPromptWithChatName } from './accessibility.js'
 import { checkForUpdate } from './update.js'
 import { sleep } from './util.js'
 
@@ -78,12 +86,17 @@ export class QQBot {
   private readonly options: BotOptions
   private baseline: PngImage | null = null
   private baselineRect: Rect | null = null
+  /** 无障碍树（AT-SPI）当前是否可用；不可用时退回截图/模板路径。 */
+  private accessibilityUsable = false
+  /** 自身昵称：优先取无障碍树，读不到时用 config.ini 的 name。 */
+  private ownName: string
   private readonly recentReplies: string[] = []
   private stopped = false
   private status: BotStatus
 
   constructor(config: BotConfig, options: BotOptions = {}) {
     this.config = config
+    this.ownName = config.name
     this.options = options
     this.answer = new AnswerClient(config)
     this.logger = options.logger ?? new Logger(path.join(config.configDir, 'log.txt'))
@@ -97,6 +110,15 @@ export class QQBot {
       lastReply: null,
       startedAt: new Date().toISOString(),
       qqWindow: null
+    }
+  }
+
+  private get actionContext(): ChatActionContext {
+    return {
+      config: this.config,
+      logger: this.logger,
+      wait: (ms) => this.pause(ms),
+      accessibilityUsable: this.accessibilityUsable
     }
   }
 
@@ -150,6 +172,14 @@ export class QQBot {
       max: this.config.randomOffsetMax,
       redDot: this.config.redDotOffset
     })
+    if (this.config.accessibilityTree) {
+      this.accessibilityUsable = await accessibilityTreeAvailable()
+      if (!this.accessibilityUsable) {
+        this.logger.warn('无障碍树不可用（AT-SPI 读不到 QQ 会话列表），将退回截图/模板模式')
+      }
+    } else {
+      this.accessibilityUsable = false
+    }
     this.logger.setCollect(this.config.sendLog)
     await focusQQ()
     if (this.config.autoPosition) {
@@ -159,6 +189,12 @@ export class QQBot {
       } catch (error) {
         this.logger.warn(`自动摆放窗口失败，继续用当前位置：${error instanceof Error ? error.message : String(error)}`)
       }
+    }
+    // 无障碍树模式下自身昵称从 QQ 顶栏资料卡读取；读不到时沿用 config.ini 的 name。
+    this.ownName = this.config.name
+    if (usesAccessibility(this.actionContext)) {
+      const self = await accessibilitySelfName(this.actionContext)
+      if (self !== null) this.ownName = self
     }
     const snapshot = await captureQQ()
     this.status.qqWindow = {
@@ -251,7 +287,10 @@ export class QQBot {
         try {
           await sendReply(snapshot, text, {
             simulateOutputSpeed: this.config.simulateOutputSpeed,
-            maxOutput: this.config.maxOutput
+            maxOutput: this.config.maxOutput,
+            accessibilitySend: usesAccessibility(this.actionContext)
+              ? { directAction: this.config.accessibilityDirectAction }
+              : undefined
           })
         } finally {
           await disposeSnapshot(snapshot)
@@ -281,18 +320,45 @@ export class QQBot {
   }
 
   /** 跑一轮；返回本轮是否真的处理了消息。 */
-  async runOnce(initialScan = this.config.scanExisting): Promise<boolean> {
-    this.status.cycles += 1
-    if (this.stopped) return false
-    if (inRestSchedule(this.config.restSchedule)) {
-      this.setPhase('resting')
-      this.logger.info(`休息时间表命中（${this.config.restSchedule}），暂停 60s`)
-      await this.pause(60_000)
-      return false
+  /**
+   * 找未读并打开会话。无障碍树可用时优先走 AT-SPI（发现→防抖复检→打开），
+   * 否则沿用原来的截图基线差分 + 点击红点。
+   */
+  private async detectAndOpenUnread(initialScan: boolean): Promise<boolean> {
+    if (usesAccessibility(this.actionContext)) {
+      let point: { x: number; y: number } | null = null
+      try {
+        point = await findUnreadPoint(this.actionContext)
+      } catch (error) {
+        this.logger.warn(`无障碍树读取未读失败，退回截图模式：${error instanceof Error ? error.message : String(error)}`)
+        this.accessibilityUsable = false
+      }
+      if (usesAccessibility(this.actionContext)) {
+        if (point === null) return false
+        this.setPhase('detected')
+        this.logger.info(`发现未读会话：(${point.x},${point.y})`)
+        await this.pause(500)
+        let again: { x: number; y: number } | null = null
+        try {
+          again = await findUnreadPoint(this.actionContext)
+        } catch (error) {
+          this.logger.warn(`无障碍树复检失败，退回截图模式：${error instanceof Error ? error.message : String(error)}`)
+          this.accessibilityUsable = false
+        }
+        if (usesAccessibility(this.actionContext)) {
+          if (again === null) {
+            this.logger.info('未读防抖：复检时未读已消失，跳过')
+            return false
+          }
+          await openUnreadChat(this.actionContext, again)
+          await this.pause(1200)
+          return true
+        }
+      }
     }
-    let snapshot: QQSnapshot | null = null
+
+    const snapshot = await captureQQ()
     try {
-      snapshot = await captureQQ()
       this.status.qqWindow = {
         x: snapshot.window.x,
         y: snapshot.window.y,
@@ -302,7 +368,6 @@ export class QQBot {
       const component = this.findRed(snapshot, initialScan)
       if (component === null) {
         this.updateBaseline(snapshot)
-        this.setPhase('idle')
         return false
       }
       this.setPhase('detected')
@@ -323,7 +388,6 @@ export class QQBot {
           if (!stillThere) {
             this.logger.info('红点防抖：复检时红点已消失，跳过')
             this.updateBaseline(verify)
-            this.setPhase('idle')
             return false
           }
         } finally {
@@ -334,27 +398,51 @@ export class QQBot {
       }
       await clickRedComponent(snapshot, component, this.redRegion(snapshot))
       await this.pause(1200)
+      return true
+    } finally {
+      await disposeSnapshot(snapshot)
+    }
+  }
+
+  async runOnce(initialScan = this.config.scanExisting): Promise<boolean> {
+    this.status.cycles += 1
+    if (this.stopped) return false
+    if (inRestSchedule(this.config.restSchedule)) {
+      this.setPhase('resting')
+      this.logger.info(`休息时间表命中（${this.config.restSchedule}），暂停 60s`)
+      await this.pause(60_000)
+      return false
+    }
+    try {
+      const opened = await this.detectAndOpenUnread(initialScan)
+      if (!opened) {
+        this.setPhase('idle')
+        return false
+      }
+      const treeMode = usesAccessibility(this.actionContext)
+
+      // 无障碍模式：按上游在每轮读取前更新自身昵称。
+      if (treeMode) {
+        const self = await accessibilitySelfName(this.actionContext)
+        if (self !== null) this.ownName = self
+      }
 
       this.setPhase('reading')
-      let text = ''
-      let messages: ChatContent[] = []
-      // 点开聊天/框选/复制都可能慢半拍；读不到就重抓一帧再试一次。
-      for (let attempt = 0; attempt < 2 && messages.length === 0; attempt += 1) {
-        const fresh = await captureQQ()
-        try {
-          const read = await readConversation(fresh, this.config.name, {
-            scroll: this.config.scroll,
-            tabTimes: this.config.tabTimes
-          })
-          text = read.text
-          messages = read.messages
-        } finally {
-          await disposeSnapshot(fresh)
-        }
-        if (messages.length === 0) await this.pause(1200)
+      let read: ReadResult
+      try {
+        read = await readOpenChat(this.actionContext, this.ownName, 2)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        this.logger.warn(`读取聊天失败：${message}`)
+        if (treeMode) await leaveConversation(this.actionContext)
+        this.setPhase('idle')
+        return false
       }
       // 对齐 Rust conversation.rs::parse_chat_log；原始剪贴板在 --verbose 下会打印。
-      this.logger.debug(`剪贴板原文（${text.length} 字）：${JSON.stringify(text)}`)
+      if (read.text !== '') {
+        this.logger.debug(`剪贴板原文（${read.text.length} 字）：${JSON.stringify(read.text)}`)
+      }
+      const messages = read.messages
       // 私聊复制出来的两边都显示联系人名；用最近发过的文本把自己那侧标记回来，
       // 避免模型把自己的回复当成用户输入。
       for (const message of messages) {
@@ -364,20 +452,29 @@ export class QQBot {
       }
       if (messages.length === 0) {
         this.logger.warn('复制到的聊天内容为空或无法解析，跳过')
-        // 不要拿点开前的帧做基线（里面还有红点，会导致永远不再重试）；
-        // 用点开后的状态重置，至少避免重复点同一个红点。
-        const afterFail = await captureQQ()
-        try {
-          this.updateBaseline(afterFail)
-        } finally {
-          await disposeSnapshot(afterFail)
+        if (treeMode) {
+          await leaveConversation(this.actionContext)
+        } else {
+          // 不要拿点开前的帧做基线（里面还有红点，会导致永远不再重试）；
+          // 用点开后的状态重置，至少避免重复点同一个红点。
+          const afterFail = await captureQQ()
+          try {
+            this.updateBaseline(afterFail)
+          } finally {
+            await disposeSnapshot(afterFail)
+          }
         }
         this.setPhase('idle')
         return false
       }
       this.logger.info(`读取 ${messages.length} 条消息`)
       this.setPhase('thinking')
-      const result = await this.answer.getAnswer(messages)
+      // 无障碍模式且开启“将聊天名称加入提示词”时，在系统提示词结尾追加聊天名称。
+      const chatName = await currentChatNameForPrompt(this.actionContext)
+      const answerOptions = chatName === null
+        ? undefined
+        : { systemPrompt: formatPromptWithChatName(this.config.system, chatName) }
+      const result = await this.answer.getAnswer(messages, answerOptions)
       if (result.tokens > 0) {
         this.status.tokens += result.tokens
         this.writeTokens(this.status.tokens)
@@ -387,14 +484,16 @@ export class QQBot {
       await this.sendAnswer(result)
 
       // 发送完成后回到聊天列表，避免下一轮把当前会话当成新会话。
-      await this.leaveConversation()
+      await leaveConversation(this.actionContext)
 
-      // 发送后重新抓一帧做基线，避免把本轮红点/列表变化当新消息。
-      const after = await captureQQ()
-      try {
-        this.updateBaseline(after)
-      } finally {
-        await disposeSnapshot(after)
+      if (!usesAccessibility(this.actionContext)) {
+        // 发送后重新抓一帧做基线，避免把本轮红点/列表变化当新消息。
+        const after = await captureQQ()
+        try {
+          this.updateBaseline(after)
+        } finally {
+          await disposeSnapshot(after)
+        }
       }
       this.setPhase('idle')
       return true
@@ -404,8 +503,6 @@ export class QQBot {
       this.logger.error(`本轮失败：${message}`)
       this.setPhase('error')
       return false
-    } finally {
-      if (snapshot !== null) await disposeSnapshot(snapshot)
     }
   }
 
@@ -422,55 +519,6 @@ export class QQBot {
       this.logger.debug(`检查更新失败：${error instanceof Error ? error.message : String(error)}`)
     }
   }
-
-  /** 完整版 Rust go_back：反复点击第一个聊天项，直到上传/复制/录音模板都不再出现。 */
-  private async leaveConversation(): Promise<void> {
-    try {
-      for (let attempt = 0; attempt < 4; attempt += 1) {
-        await this.pause(200)
-        const snapshot = await captureQQ()
-        try {
-          await clickScreenshotPoint(snapshot, snapshot.layout.firstChat)
-        } finally {
-          await disposeSnapshot(snapshot)
-        }
-        // Windows go_back 每次点击后等待 3 秒再检测。
-        await this.pause(3000)
-        if (attempt >= 3) break
-        const check = await captureQQ()
-        try {
-          const stillOpen = this.isConversationOpen(check)
-          this.logger.debug(`go_back 第 ${attempt + 1} 次：会话${stillOpen ? '仍打开' : '已关闭'}`)
-          if (!stillOpen) return
-        } finally {
-          await disposeSnapshot(check)
-        }
-      }
-      if (this.config.sleep > 0) await this.pause(this.config.sleep * 1000)
-    } catch (error) {
-      this.logger.warn(`退出当前会话失败：${error instanceof Error ? error.message : String(error)}`)
-    }
-  }
-
-  /** go_back 的模板检测：上传图片、复制按钮、录音按钮任一可见即仍停留在会话。 */
-  private isConversationOpen(snapshot: QQSnapshot): boolean {
-    const areas: Array<{ name: string; rect: { x: number; y: number; width: number; height: number } }> = [
-      { name: 'uploadImage.png', rect: snapshot.layout.uploadImagePossible },
-      { name: 'copy.png', rect: snapshot.layout.copyButtonPossible }
-    ]
-    if (this.config.remoteAudios) areas.push({ name: 'recording.png', rect: snapshot.layout.recordingAudioPossible })
-    for (const area of areas) {
-      const region = {
-        x: area.rect.x - snapshot.rect.x,
-        y: area.rect.y - snapshot.rect.y,
-        width: area.rect.width,
-        height: area.rect.height
-      }
-      if (findTemplate(snapshot.windowImage, area.name, { region }) !== null) return true
-    }
-    return false
-  }
-
 
   async run(): Promise<void> {
     this.stopped = false

@@ -11,6 +11,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadConfig, saveConfig, type BotConfig } from '../config.js'
 import { QQBot, type BotStatus } from '../bot.js'
+import { WebSocketRunner } from '../websocket.js'
 import { TinyLangJaccard, defaultDatasetPath } from '../builtin.js'
 import { Logger } from '../logger.js'
 import { describeInput } from '../input.js'
@@ -63,6 +64,7 @@ function bool(value: unknown, fallback: boolean): boolean {
 class BotManager {
   config: BotConfig
   private bot: QQBot | null = null
+  private wsRunner: WebSocketRunner | null = null
   private runPromise: Promise<void> | null = null
   dryRun = false
   private readonly logger: Logger
@@ -78,16 +80,28 @@ class BotManager {
   }
 
   status(): BotStatus | { running: false; phase: 'stopped' } {
-    return this.bot?.getStatus() ?? { running: false, phase: 'stopped' }
+    return this.bot?.getStatus() ?? this.wsRunner?.getStatus() ?? { running: false, phase: 'stopped' }
   }
 
   isRunning(): boolean {
-    return this.bot?.getStatus().running === true
+    return this.bot?.getStatus().running === true || this.wsRunner?.getStatus().running === true
   }
 
   start(dryRun: boolean): void {
     if (this.runPromise !== null) throw new Error('机器人已经在运行')
     this.dryRun = dryRun
+    if (this.config.serverUrl.trim().toLowerCase() === 'websocket') {
+      if (!this.config.accessibilityTree) throw new Error('启用 WebSocket 模式需要同时启用无障碍树')
+      const runner = new WebSocketRunner(this.config, { logger: this.logger })
+      this.wsRunner = runner
+      this.runPromise = runner.run().catch((error) => {
+        this.logger.error(`WebSocket 模式退出：${error instanceof Error ? error.message : String(error)}`)
+      }).finally(() => {
+        this.wsRunner = null
+        this.runPromise = null
+      })
+      return
+    }
     this.bot = new QQBot(this.config, { dryRun, logger: this.logger })
     this.runPromise = this.bot.run().catch((error) => {
       this.logger.error(`机器人退出：${error instanceof Error ? error.message : String(error)}`)
@@ -98,8 +112,9 @@ class BotManager {
   }
 
   async stop(): Promise<void> {
-    if (this.bot === null) return
-    this.bot.stop()
+    if (this.bot === null && this.wsRunner === null) return
+    this.bot?.stop()
+    this.wsRunner?.stop()
     await Promise.race([this.runPromise ?? Promise.resolve(), new Promise((resolve) => setTimeout(resolve, 3000))])
   }
 
@@ -141,6 +156,15 @@ class BotManager {
       system: typeof patch.system === 'string' ? patch.system : this.config.system,
       maxOutput: int(patch.maxOutput, this.config.maxOutput, 1, 10000),
       mouseSmoothMove: bool(patch.mouseSmoothMove, this.config.mouseSmoothMove),
+      accessibilityTree: bool(patch.accessibilityTree, this.config.accessibilityTree),
+      accessibilityDirectAction: bool(patch.accessibilityDirectAction, this.config.accessibilityDirectAction),
+      accessibilityBestEffortUsernames: bool(
+        patch.accessibilityBestEffortUsernames,
+        this.config.accessibilityBestEffortUsernames
+      ),
+      accessibilityFastMode: bool(patch.accessibilityFastMode, this.config.accessibilityFastMode),
+      accessibilityAddChatName: bool(patch.accessibilityAddChatName, this.config.accessibilityAddChatName),
+      websocketPort: int(patch.websocketPort, this.config.websocketPort, 1, 65535),
       randomOffset: bool(patch.randomOffset, this.config.randomOffset),
       randomOffsetMax: int(patch.randomOffsetMax, this.config.randomOffsetMax, 0, 255),
       redDotOffset: int(patch.redDotOffset, this.config.redDotOffset, 0, 255),
@@ -188,6 +212,12 @@ function publicConfig(config: BotConfig): Record<string, unknown> {
     system: config.system,
     maxOutput: config.maxOutput,
     mouseSmoothMove: config.mouseSmoothMove,
+    accessibilityTree: config.accessibilityTree,
+    accessibilityDirectAction: config.accessibilityDirectAction,
+    accessibilityBestEffortUsernames: config.accessibilityBestEffortUsernames,
+    accessibilityFastMode: config.accessibilityFastMode,
+    accessibilityAddChatName: config.accessibilityAddChatName,
+    websocketPort: config.websocketPort,
     randomOffset: config.randomOffset,
     randomOffsetMax: config.randomOffsetMax,
     redDotOffset: config.redDotOffset,

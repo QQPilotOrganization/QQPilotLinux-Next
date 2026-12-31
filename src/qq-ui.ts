@@ -13,6 +13,7 @@ import { PNG } from 'pngjs'
 import { captureScreen, type Screenshot } from './capture.js'
 import { readText, writeText } from './clipboard.js'
 import { clickAt, dragMouse, pressHotkey, pressKey, type ClickMode } from './input.js'
+import { copyButtonRect, invokeCopyButton, triggerSendButton } from './accessibility.js'
 import { QQLayout, type Point, type Rect } from './layout.js'
 import { cropImage, decodePng, encodePng, type PngImage, type RedComponent } from './red-dot.js'
 import { findQQWindow, sendFiles as sendFilesToQQ, sendImage as sendImageToQQ } from './qq.js'
@@ -191,6 +192,8 @@ export interface CopyOptions {
   scroll?: number
   /** Windows `tab_times`：复制按钮检测失败后 Tab 的次数。 */
   tabTimes?: number
+  /** 无障碍树模式：复制按钮从 AT-SPI 读取/触发，不再做模板匹配。 */
+  accessibilityCopy?: { directAction: boolean }
 }
 
 export async function copyConversationText(snapshot: QQSnapshot, options: CopyOptions = {}): Promise<string> {
@@ -204,24 +207,70 @@ export async function copyConversationText(snapshot: QQSnapshot, options: CopyOp
   // 框选后 QQ 弹出多选工具栏；点“复制”才是真正把聊天写进剪贴板。
   // 工具栏有 0.5–1s 渲染延迟，抓帧找最右的复制图标；失败再用经验坐标/ Ctrl+C。
   let text = ''
-  for (let attempt = 0; attempt < 3 && text.trim() === ''; attempt += 1) {
-    const afterDrag = await captureQQ()
-    try {
-      const button = findCopyButton(afterDrag.windowImage)
-      const point = button !== null
-        ? { x: afterDrag.rect.x + button.x, y: afterDrag.rect.y + button.y }
-        : {
-            x: afterDrag.rect.x + Math.round(afterDrag.rect.width * 0.777),
-            y: afterDrag.rect.y + Math.round(afterDrag.rect.height * 0.84)
-          }
-      // 模板匹配得到的按钮坐标不偏移；经验坐标兜底仍按普通点击偏移。
-      await clickScreenshotPoint(afterDrag, point, 1, button !== null ? 'precise' : 'normal')
-      await sleep(700)
-      text = await readText()
-    } finally {
-      await disposeSnapshot(afterDrag)
+  if (options.accessibilityCopy !== undefined) {
+    // Linux 无障碍树模式：复制按钮在 forward-ops 操作栏里，直接读树/触发，
+    // 与 Windows 版的无障碍路径一致。
+    let triggered = false
+    if (options.accessibilityCopy.directAction) {
+      const deadline = Date.now() + 3000
+      while (Date.now() < deadline && !triggered) {
+        try {
+          triggered = await invokeCopyButton()
+        } catch {
+          triggered = false
+        }
+        if (!triggered) await sleep(200)
+      }
     }
-    if (text.trim() === '') await sleep(450)
+    if (!triggered) {
+      const deadline = Date.now() + (options.accessibilityCopy.directAction ? 1000 : 3000)
+      while (Date.now() < deadline && !triggered) {
+        try {
+          const rect = await copyButtonRect()
+          if (rect !== null) {
+            await clickAt(
+              rect.x + Math.trunc(rect.width / 2),
+              rect.y + Math.trunc(rect.height / 2),
+              1,
+              1,
+              'precise'
+            )
+            triggered = true
+            break
+          }
+        } catch {
+          triggered = false
+        }
+        if (!triggered) await sleep(200)
+      }
+    }
+    if (triggered) {
+      await sleep(800)
+      for (let attempt = 0; attempt < 3 && text.trim() === ''; attempt += 1) {
+        text = await readText()
+        if (text.trim() === '') await sleep(350)
+      }
+    }
+  } else {
+    for (let attempt = 0; attempt < 3 && text.trim() === ''; attempt += 1) {
+      const afterDrag = await captureQQ()
+      try {
+        const button = findCopyButton(afterDrag.windowImage)
+        const point = button !== null
+          ? { x: afterDrag.rect.x + button.x, y: afterDrag.rect.y + button.y }
+          : {
+              x: afterDrag.rect.x + Math.round(afterDrag.rect.width * 0.777),
+              y: afterDrag.rect.y + Math.round(afterDrag.rect.height * 0.84)
+            }
+        // 模板匹配得到的按钮坐标不偏移；经验坐标兜底仍按普通点击偏移。
+        await clickScreenshotPoint(afterDrag, point, 1, button !== null ? 'precise' : 'normal')
+        await sleep(700)
+        text = await readText()
+      } finally {
+        await disposeSnapshot(afterDrag)
+      }
+      if (text.trim() === '') await sleep(450)
+    }
   }
   if (text.trim() !== '') return text
 
@@ -275,6 +324,8 @@ export interface SendReplyOptions {
   simulateOutputSpeed?: boolean
   /** 每条消息的最大字符数；与 Windows 的 max_output 一致。 */
   maxOutput?: number
+  /** 无障碍树模式：优先用 `.send-msg` 发送按钮，失败再退回 Ctrl+Enter。 */
+  accessibilitySend?: { directAction: boolean }
 }
 
 /** 对齐 Rust split_into_messages：先按 [[NEXT]] 分段，再按 max_output 切块。 */
@@ -351,7 +402,17 @@ export async function sendReply(
         await sleep(250)
       }
     }
-    await pressHotkey(['ctrl', 'enter'])
+    if (options.accessibilitySend !== undefined) {
+      let sent = false
+      try {
+        sent = await triggerSendButton(options.accessibilitySend.directAction)
+      } catch {
+        sent = false
+      }
+      if (!sent) await pressHotkey(['ctrl', 'enter'])
+    } else {
+      await pressHotkey(['ctrl', 'enter'])
+    }
     await sleep(1400)
   }
 }

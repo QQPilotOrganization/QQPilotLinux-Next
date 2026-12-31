@@ -28,6 +28,7 @@ function backendFromUrl(url) {
   const value = String(url || '').trim().toLowerCase()
   if (value === 'builtin') return 'builtin'
   if (value === 'ollama') return 'ollama'
+  if (value === 'websocket') return 'websocket'
   return 'custom'
 }
 
@@ -35,21 +36,25 @@ function toggleBackend() {
   const backend = $('backend').value
   const builtin = backend === 'builtin'
   const ollama = backend === 'ollama'
+  const websocket = backend === 'websocket'
   $('dataset-row').classList.toggle('hidden', !builtin)
-  $('model-row').classList.toggle('hidden', builtin)
+  $('model-row').classList.toggle('hidden', builtin || websocket)
   $('server-row').classList.toggle('hidden', backend !== 'custom')
   $('key-row').classList.toggle('hidden', backend !== 'custom')
   $('env-row').classList.toggle('hidden', backend !== 'custom')
-  $('remote-model-row').classList.toggle('hidden', builtin)
-  $('vision-row').classList.toggle('hidden', builtin)
-  $('max-images-row').classList.toggle('hidden', builtin)
-  $('timeout-row').classList.toggle('hidden', builtin)
-  $('btn-test').disabled = builtin
+  $('remote-model-row').classList.toggle('hidden', builtin || websocket)
+  $('vision-row').classList.toggle('hidden', builtin || websocket)
+  $('max-images-row').classList.toggle('hidden', builtin || websocket)
+  $('timeout-row').classList.toggle('hidden', builtin || websocket)
+  $('websocket-port-row').classList.toggle('hidden', !websocket)
+  $('btn-test').disabled = builtin || websocket
   $('test-hint').textContent = builtin
     ? '内置模型不联网，不需要测试连接。'
-    : ollama
-      ? '会连接 http://localhost:11434/api/chat，可能消耗 token。'
-      : '会向填写的服务器发送一次请求，可能消耗 token。'
+    : websocket
+      ? 'WebSocket 模式不调用 LLM，不需要测试连接。'
+      : ollama
+        ? '会连接 http://localhost:11434/api/chat，可能消耗 token。'
+        : '会向填写的服务器发送一次请求，可能消耗 token。'
   $('api-key').disabled = $('api-key-env').checked
 }
 
@@ -93,6 +98,12 @@ function applyConfig(payload) {
   $('auto-position').checked = !!config.autoPosition
   $('scan-existing').checked = !!config.scanExisting
   $('mouse-smooth').checked = !!config.mouseSmoothMove
+  $('accessibility-tree').checked = !!config.accessibilityTree
+  $('accessibility-direct-action').checked = !!config.accessibilityDirectAction
+  $('accessibility-best-effort-usernames').checked = !!config.accessibilityBestEffortUsernames
+  $('accessibility-fast-mode').checked = !!config.accessibilityFastMode
+  $('accessibility-add-chat-name').checked = !!config.accessibilityAddChatName
+  $('websocket-port').value = config.websocketPort
   $('random-offset').checked = !!config.randomOffset
   $('random-offset-max').value = config.randomOffsetMax
   $('red-dot-offset').value = config.redDotOffset
@@ -118,6 +129,7 @@ function collect() {
   const backend = $('backend').value
   const serverUrl = backend === 'builtin' ? 'builtin'
     : backend === 'ollama' ? 'ollama'
+      : backend === 'websocket' ? 'websocket'
       : ($('server').value || '').trim()
   return {
     name: $('name').value,
@@ -151,6 +163,12 @@ function collect() {
     tabTimes: Number($('tab-times').value),
     simulateOutputSpeed: $('simulate-output').checked,
     mouseSmoothMove: $('mouse-smooth').checked,
+    accessibilityTree: $('accessibility-tree').checked,
+    accessibilityDirectAction: $('accessibility-direct-action').checked,
+    accessibilityBestEffortUsernames: $('accessibility-best-effort-usernames').checked,
+    accessibilityFastMode: $('accessibility-fast-mode').checked,
+    accessibilityAddChatName: $('accessibility-add-chat-name').checked,
+    websocketPort: Number($('websocket-port').value),
     randomOffset: $('random-offset').checked,
     randomOffsetMax: Number($('random-offset-max').value),
     redDotOffset: Number($('red-dot-offset').value),

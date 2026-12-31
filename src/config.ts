@@ -64,6 +64,18 @@ export interface BotConfig {
   intervalMs: number
   /** 指针移动是否使用 WindMouse 轨迹。 */
   mouseSmoothMove: boolean
+  /** 启用无障碍树（Linux 使用 AT-SPI）；红点、复制按钮和自身昵称改从树里读取。 */
+  accessibilityTree: boolean
+  /** 无障碍模式下直接用树里的 action 触发元素，减少鼠标操作。 */
+  accessibilityDirectAction: boolean
+  /** 无障碍模式下，框选复制时用树里的真实用户名维护“文字→用户名”对应表。 */
+  accessibilityBestEffortUsernames: boolean
+  /** 快速模式：不拖选复制，只从无障碍树读取文本消息。 */
+  accessibilityFastMode: boolean
+  /** 将当前聊天名称追加到提示词结尾。 */
+  accessibilityAddChatName: boolean
+  /** WebSocket 服务器端口（默认 8765）。 */
+  websocketPort: number
   /** 点击时是否随机偏移（Windows `random_offset`）。 */
   randomOffset: boolean
   /** 普通点击的偏移像素上限（Windows `random_offset_max`）。 */
@@ -128,6 +140,12 @@ export const DEFAULTS: Omit<BotConfig, 'configDir' | 'configPath' | 'extra' | 'i
   scanExisting: false,
   intervalMs: 2000,
   mouseSmoothMove: false,
+  accessibilityTree: true,
+  accessibilityDirectAction: true,
+  accessibilityBestEffortUsernames: false,
+  accessibilityFastMode: false,
+  accessibilityAddChatName: true,
+  websocketPort: 8765,
   randomOffset: true,
   randomOffsetMax: 10,
   redDotOffset: 20,
@@ -257,6 +275,16 @@ export function loadConfig(configPath = 'config.ini'): BotConfig {
     scanExisting: boolValue(g, 'scan_existing', DEFAULTS.scanExisting),
     intervalMs: Math.max(500, Math.round(numberValue(g, 'interval_ms', DEFAULTS.intervalMs))),
     mouseSmoothMove: boolValue(g, 'mouse_smooth_move', DEFAULTS.mouseSmoothMove),
+    accessibilityTree: boolValue(g, 'accessibility_tree', DEFAULTS.accessibilityTree),
+    accessibilityDirectAction: boolValue(g, 'accessibility_direct_action', DEFAULTS.accessibilityDirectAction),
+    accessibilityBestEffortUsernames: boolValue(
+      g,
+      'accessibility_best_effort_usernames',
+      DEFAULTS.accessibilityBestEffortUsernames
+    ),
+    accessibilityFastMode: boolValue(g, 'accessibility_fast_mode', DEFAULTS.accessibilityFastMode),
+    accessibilityAddChatName: boolValue(g, 'accessibility_add_chat_name', DEFAULTS.accessibilityAddChatName),
+    websocketPort: Math.max(1, Math.min(65535, Math.round(numberValue(g, 'websocket_port', DEFAULTS.websocketPort)))),
     randomOffset: boolValue(g, 'random_offset', DEFAULTS.randomOffset),
     randomOffsetMax: Math.max(0, Math.min(255, Math.round(numberValue(g, 'random_offset_max', DEFAULTS.randomOffsetMax)))),
     redDotOffset: Math.max(0, Math.min(255, Math.round(numberValue(g, 'red_dot_offset', DEFAULTS.redDotOffset)))),
@@ -309,6 +337,12 @@ export function saveConfig(config: BotConfig, file = config.configPath): void {
     `scan_existing = ${formatValue(config.scanExisting)}`,
     `interval_ms = ${formatValue(config.intervalMs)}`,
     `mouse_smooth_move = ${formatValue(config.mouseSmoothMove)}`,
+    `accessibility_tree = ${formatValue(config.accessibilityTree)}`,
+    `accessibility_direct_action = ${formatValue(config.accessibilityDirectAction)}`,
+    `accessibility_best_effort_usernames = ${formatValue(config.accessibilityBestEffortUsernames)}`,
+    `accessibility_fast_mode = ${formatValue(config.accessibilityFastMode)}`,
+    `accessibility_add_chat_name = ${formatValue(config.accessibilityAddChatName)}`,
+    `websocket_port = ${formatValue(config.websocketPort)}`,
     `random_offset = ${formatValue(config.randomOffset)}`,
     `random_offset_max = ${formatValue(config.randomOffsetMax)}`,
     `red_dot_offset = ${formatValue(config.redDotOffset)}`,

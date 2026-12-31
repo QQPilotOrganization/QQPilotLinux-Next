@@ -46,7 +46,7 @@ npm run web -- --config ../QQPilotLinux/config.ini
 
 页面采用 **Fluent 2**（`fluent.css` + 语义 token），左导航分段，字段标签/提示文本尽量沿用
 Windows 版 `zh-CN.json` 的 `option.*` 文案；应用图标沿用旧 Linux 版 `assets/FishCake.png`。包含：运行状态/日志、基本、模型与接口、
-图片与消息、节奏与输出、提示文本、运行计划；支持连通性测试、重置计数器、启动/停止/试运行。
+图片与消息、节奏与输出、无障碍、提示文本、运行计划；支持连通性测试、重置计数器、启动/停止/试运行。
 只监听 `127.0.0.1`。
 
 点击随机偏移沿用 Windows 版语义：`random_offset` 开关、`random_offset_max`（普通点击，
@@ -57,6 +57,9 @@ Windows 版 `zh-CN.json` 的 `option.*` 文案；应用图标沿用旧 Linux 版
 `[time]` / `[username]` / `[content]` 这些结构化标记开头，只发送 `[content]` 段；
 关闭后原样发送。
 
+“模型与接口”的服务器可选 WebSocket，配合“无障碍”页的配置进入 WebSocket 服务器模式。
+详见 [WebSocket API](docs/WEBSOCKET_API.md)。
+
 常用参数：
 
 ```bash
@@ -64,6 +67,42 @@ npm start -- --config ../QQPilotLinux/config.ini
 npm start -- --config ../QQPilotLinux/config.ini --scan-existing
 npm start -- --config ../QQPilotLinux/config.ini --no-position
 npm start -- --left 1285 720          # 只把 QQ 摆到左上角后退出
+```
+
+## 无障碍树（AT-SPI）与 WebSocket 模式
+
+Windows 版用 UI Automation 读取 QQ 界面（无障碍树），Linux 上没有该接口；Next 改用
+**AT-SPI**（Linux 辅助技术总线）实现对应能力，QQ Linux（Chromium/Qt 内核）打开无障碍时
+会暴露与 Windows QQNT 相同的 DOM 类名（`recent-contact-item`、`ml-item`、
+`profile-nickname__text` 等）。
+
+配置项与 Windows 版同名：
+
+```ini
+accessibility_tree = True
+accessibility_direct_action = True
+accessibility_best_effort_usernames = False
+accessibility_fast_mode = False
+accessibility_add_chat_name = True
+websocket_port = 8765
+```
+
+- `accessibility_tree`：用 AT-SPI 找未读会话、复制按钮和自身昵称；AT-SPI 不可用时自动
+  退回原来的截图/模板模式；
+- `accessibility_direct_action`：用树里的 Action（click/press）直接触发会话项/复制/发送
+  按钮；失败再退回鼠标；
+- `accessibility_fast_mode`：不拖选复制，只从树里读取当前可见的文本消息（图片/语音会忽略）；
+- `accessibility_best_effort_usernames`：框选复制前后读取树里的消息，按文字维护
+  “文字→真实用户名”对应表；
+- `accessibility_add_chat_name`：在系统提示词结尾追加 `当前聊天名称：...`；
+- `websocket_port`：WebSocket 模式监听端口。
+
+`server_url = websocket` 时程序不再调用 LLM，而是进入 WebSocket 服务器模式
+（需要同时启用 `accessibility_tree`），协议见 [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md)。
+默认只监听 `127.0.0.1`；加 `--remote` 会绑定 `0.0.0.0`（无鉴权，危险）。
+
+```bash
+npm start -- --config ./config.ini --remote   # server_url = websocket 时生效
 ```
 
 ## scripts 入口
@@ -79,8 +118,11 @@ npm run get-chat-name -- \
   --config ../QQPilot/get_chat_name2/config.ini \
   --ocr ../getChatName2_Dbg.ini \
   --left 1285 720 \
-  --out /tmp/chatname-crop.png
+  --out /tmp/chatname-crop.png \
+  --output /tmp/chatname.txt
 ```
+
+- `--out` 保存实际裁剪的截图；`--output`（`-o`）把 OCR 识别出的聊天名称写入文件。
 
 - 需要 QQ 在 `(0,0)` 且窗口尺寸与 config 的 `width/height/scale` 匹配；
   `--left` 会先尝试摆窗口；
@@ -251,6 +293,10 @@ src/
   answer.ts         builtin / OpenAI 兼容 / Ollama 请求
   builtin.ts        TinyLangJaccard（Windows 数据集）
   hallucination-guard.ts 解析 LLM 幻觉导致的结构化输出
+  at-spi.ts         Linux AT-SPI 无障碍树客户端（替代 Windows UI Automation）
+  accessibility.ts  QQ 无障碍语义：会话、未读、复制按钮、消息、用户名表
+  chat-actions.ts   LLM 模式与 WebSocket 模式共用的界面动作
+  websocket.ts      WebSocket 服务器模式（GetChatNames / GetMessages / SendMessage / NewMessage）
   windmouse.ts      WindMouse 轨迹（C++ 移植）
   template-match.ts Windows Vision.dll 风格的多尺度 SAD 模板匹配
   web/server.ts     设置界面 + 运行控制
@@ -291,7 +337,10 @@ npm run typecheck
 
 ## 已知边界
 
-- OneBot 不支持（按“不做混合 API”的约定只保留 builtin / OpenAI / Ollama）；
+- OneBot 不支持（按“不做混合 API”的约定只保留 builtin / OpenAI / Ollama；
+  WebSocket 是独立的服务器模式，不调用 LLM）；
+- 无障碍树依赖 Linux 的 AT-SPI：QQ 必须把会话 UI 暴露到辅助技术总线；读不到时会自动
+  退回截图/模板模式。WebSocket 模式需要无障碍树可用，否则请求返回 `ok:false`；
 - 自动登录、Python 扩展已移除；多显示器混合 DPI、QQ 原生 Wayland 不在计划内；
 - QQ 需提前登录（自动登录已移除），主窗口保持可见；Wayland 没有后台/遮挡截图；
 - GNOME 顶栏会覆盖窗口顶部约 29 逻辑像素，`wmctrl` 会被夹到最小尺寸；

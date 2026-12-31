@@ -35,6 +35,7 @@
       <button class="nav-item selected" data-page="status" type="button">状态</button>
       <button class="nav-item" data-page="basic" type="button">基本</button>
       <button class="nav-item" data-page="model" type="button">模型与接口</button>
+      <button class="nav-item" data-page="accessibility" type="button">无障碍</button>
       <button class="nav-item" data-page="media" type="button">图片与消息</button>
       <button class="nav-item" data-page="rhythm" type="button">节奏与输出</button>
       <button class="nav-item" data-page="system" type="button">提示文本</button>
@@ -119,6 +120,7 @@
               <option value="builtin">内置模型</option>
               <option value="ollama">Ollama</option>
               <option value="custom">自定义</option>
+              <option value="websocket">WebSocket</option>
             </select>
           </div>
           <div id="dataset-row" class="field">
@@ -161,10 +163,44 @@
             <input id="timeout" type="number" min="1" max="3600" inputmode="numeric">
             <p class="hint">等服务器响应的最长时间</p>
           </div>
+          <div id="websocket-port-row" class="field hidden">
+            <label for="websocket-port">WebSocket 端口*</label>
+            <input id="websocket-port" type="number" min="1" max="65535" inputmode="numeric">
+            <p class="hint">WebSocket 模式不调用 LLM，需要启用无障碍树；默认监听 ws://127.0.0.1:8765</p>
+          </div>
           <div class="test-row">
             <button id="btn-test" class="button secondary" type="button">连通性测试</button>
             <p class="hint" id="test-hint">内置模型不联网，不需要测试连接。</p>
           </div>
+        </section>
+      </section>
+
+      <section class="page" data-page="accessibility">
+        <div class="page-heading">
+          <div><h2>无障碍</h2><p>读取 QQ 界面树（Linux 使用 AT-SPI）；带 * 的选项依赖“启用无障碍树”。</p></div>
+        </div>
+        <section class="card">
+          <div class="field switch-row">
+            <label class="switch-label" for="accessibility-tree">启用无障碍树</label>
+            <label class="switch"><input id="accessibility-tree" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="accessibility-direct-action">使用无障碍树直接触发元素（降低鼠标占用）*</label>
+            <label class="switch"><input id="accessibility-direct-action" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="accessibility-best-effort-usernames">尽力提供聊天内的用户名*</label>
+            <label class="switch"><input id="accessibility-best-effort-usernames" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="accessibility-fast-mode">快速模式（仅从无障碍树读取消息）*</label>
+            <label class="switch"><input id="accessibility-fast-mode" type="checkbox"><span class="track"></span></label>
+          </div>
+          <div class="field switch-row">
+            <label class="switch-label" for="accessibility-add-chat-name">将聊天名称加入提示词*</label>
+            <label class="switch"><input id="accessibility-add-chat-name" type="checkbox"><span class="track"></span></label>
+          </div>
+          <p class="hint">Linux 通过 AT-SPI 读取 QQ 的无障碍树；无障碍树不可用时自动退回截图/模板模式。WebSocket 模式同样依赖无障碍树。</p>
         </section>
       </section>
 

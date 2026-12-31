@@ -22,11 +22,13 @@
     "dbus-next": "^0.10.2",
     "kimetra": "^2.2.0",
     "pngjs": "^7.0.0",
+    "ws": "^8.23.4",
     "x11": "^4.4.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/pngjs": "^6.0.5",
+    "@types/ws": "^8.18.2",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }

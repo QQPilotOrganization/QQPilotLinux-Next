@@ -45,6 +45,7 @@ function help(): void {
                        支持 api=cc（Chat Completion）或 api=umiocr（本机 Umi-OCR）
   --screenshot <path>  用已有截图，不现场抓屏
   --out <path>         保存实际裁剪图
+  --output <path>      把识别出的聊天名称写入文件（对齐原版 -o/--output）
   --left [w] [h]       先把 QQ 摆到左上角（默认用 config 的 width/height）
   --json               输出 JSON
   --help               显示帮助
@@ -65,6 +66,7 @@ async function main(): Promise<void> {
   ])
   const screenshotPath = value('--screenshot')
   const out = value('--out')
+  const output = value('--output') ?? value('-o')
   if (flag('--left')) {
     const config = loadConfig(configPath)
     const leftIndex = process.argv.indexOf('--left')
@@ -74,6 +76,7 @@ async function main(): Promise<void> {
     console.error(`QQ 已摆到左上角：${JSON.stringify(moved)}`)
   }
   const result = await getChatName({ configPath, ocrConfigPath: ocrPath, screenshotPath, cropOutputPath: out })
+  if (output !== undefined) fs.writeFileSync(output, result.name, 'utf8')
   if (flag('--json')) {
     console.log(JSON.stringify({
       name: result.name,
