@@ -292,12 +292,16 @@ async function checkEnv() {
 
 async function testConnection() {
   const backend = $('backend').value
-  if (backend === 'builtin') { toast('内置模型不联网，不需要测试连接。'); return }
+  if (backend === 'builtin' || backend === 'websocket') {
+    toast(backend === 'builtin' ? '内置模型不联网，不需要测试连接。' : 'WebSocket 模式不调用 LLM，不需要测试连接。')
+    return
+  }
   const ok = confirm('会向填写的服务器发送一次请求，可能消耗 token，是否继续？')
   if (!ok) return
   try {
     $('btn-test').disabled = true
-    const payload = await api('/api/test', { method: 'POST', body: '{}' })
+    // 用当前表单值测试：未保存的切换/填写（例如从内置模型切到 Ollama 或自定义）也要生效。
+    const payload = await api('/api/test', { method: 'POST', body: JSON.stringify(collect()) })
     toast(`连接成功：${payload.reply || '(空回复)'}`)
   } catch (error) {
     toast(`连接失败：${error.message}`, true)

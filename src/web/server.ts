@@ -118,9 +118,9 @@ class BotManager {
     await Promise.race([this.runPromise ?? Promise.resolve(), new Promise((resolve) => setTimeout(resolve, 3000))])
   }
 
-  save(patch: Record<string, unknown>): BotConfig {
-    if (this.isRunning()) throw new Error('运行中不能改配置，请先停止')
-    const next: BotConfig = {
+  /** 用当前配置 + 表单补丁生成候选配置，不写盘（保存与连通性测试共用）。 */
+  candidate(patch: Record<string, unknown>): BotConfig {
+    return {
       ...this.config,
       name: typeof patch.name === 'string' ? patch.name.trim() : this.config.name,
       width: int(patch.width, this.config.width, 200, 10000),
@@ -173,7 +173,12 @@ class BotManager {
       intervalMs: int(patch.intervalMs, this.config.intervalMs, 500, 600000),
       datasetPath: typeof patch.datasetPath === 'string' ? patch.datasetPath.trim() : this.config.datasetPath
     }
-    if (next.serverUrl === '') throw new Error('server_url 不能为空（builtin / ollama / OpenAI base URL）')
+  }
+
+  save(patch: Record<string, unknown>): BotConfig {
+    if (this.isRunning()) throw new Error('运行中不能改配置，请先停止')
+    const next = this.candidate(patch)
+    if (next.serverUrl === '') throw new Error('server_url 不能为空（builtin / ollama / OpenAI base URL / websocket）')
     saveConfig(next, this.configPath)
     this.config = loadConfig(this.configPath)
     this.logger.info('设置已保存')
@@ -361,7 +366,13 @@ async function main(): Promise<void> {
         return
       }
       if (url.pathname === '/api/test' && req.method === 'POST') {
-        const client = new AnswerClient(manager.config)
+        const body = await readBody(req)
+        const candidate = manager.candidate(body)
+        const target = candidate.serverUrl.trim().toLowerCase()
+        if (target === 'builtin') throw new Error('内置模型不联网，不需要测试连接')
+        if (target === 'websocket') throw new Error('WebSocket 模式不调用 LLM，不需要测试连接')
+        if (target === '') throw new Error('server_url 不能为空（ollama / OpenAI base URL）')
+        const client = new AnswerClient(candidate)
         const result = await client.getAnswer([{
           username: 'connectivity-test',
           text: '你好',
