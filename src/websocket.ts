@@ -1,9 +1,9 @@
 /**
  * WebSocket 服务器模式（对齐 Windows `qqpilot5/src/websocket.rs`）。
  *
- * `server_url = websocket` 时启用：启动一个只监听本机（或 `--remote` 时的
- * 0.0.0.0）的 WebSocket 服务器，协议见 documentation 中的 websocketAPI.md
- * （Next 版文档在 README/docs）。
+ * `server_url = websocket` 时启用：启动一个只监听本机的 WebSocket 服务器；设置了
+ * `api_key` 且传入 `--remote` 时才绑定 0.0.0.0。设置 `api_key` 后每个请求都要带
+ * `authorization` 字段，未鉴权的连接不会收到 NewMessage 推送。协议见 README/docs。
  *
  * 架构与上游一致：
  *   · 监听/连接事件只负责握手、解析 JSON、校验 operation，把需要操作 QQ 的
@@ -43,11 +43,13 @@ import {
 } from './chat-actions.js'
 
 export interface WebSocketRunnerOptions {
-  /** `--remote`：绑定 0.0.0.0（无鉴权，危险）。 */
+  /** `--remote`：绑定 0.0.0.0（必须设置 api_key；否则只监听本机）。 */
   remote?: boolean
   logger?: Logger
   /** 测试用：关闭空闲未读扫描（默认开启）。 */
   idleScan?: boolean
+  /** 测试用：跳过聚焦/摆放 QQ 等界面准备（默认执行）。 */
+  prepareUi?: boolean
 }
 
 interface WsRequest {
@@ -55,9 +57,20 @@ interface WsRequest {
   reply: (text: string) => void
 }
 
+interface WsClientState {
+  authorized: boolean
+}
+
 export function errorValue(why: unknown): string {
   const message = why instanceof Error ? why.message : String(why)
   return JSON.stringify({ ok: false, why: message })
+}
+
+/** 校验请求的 authorization 字段；未设置 api_key 时不鉴权。 */
+export function isAuthorized(payload: unknown, apiKey: string): boolean {
+  if (apiKey === '') return true
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return false
+  return (payload as Record<string, unknown>).authorization === apiKey
 }
 
 /** 解析 data URL（`data:mime;base64,...`）或裸 base64。 */
@@ -142,6 +155,20 @@ export function messageToGetMessageValue(message: ChatContent): Record<string, u
   return { ...messageToNewMessageValue(message), audios: [], files: [] }
 }
 
+/** 主动推送的 NewMessage 整包（带 authorization，供已鉴权客户端校验来源）。 */
+export function newMessagePushValue(
+  chatName: string,
+  messages: ChatContent[],
+  apiKey: string
+): Record<string, unknown> {
+  return {
+    operation: 'NewMessage',
+    authorization: apiKey,
+    chatName,
+    messages: messages.map(messageToNewMessageValue)
+  }
+}
+
 function stringArray(object: Record<string, unknown>, key: string): string[] {
   const value = object[key]
   if (!Array.isArray(value)) return []
@@ -167,9 +194,10 @@ export class WebSocketRunner {
   private readonly logger: Logger
   private readonly remote: boolean
   private readonly idleScan: boolean
+  private readonly prepareUi: boolean
   private stopped = false
   private wss: WebSocketServer | null = null
-  private readonly clients = new Set<WebSocket>()
+  private readonly clients = new Map<WebSocket, WsClientState>()
   private readonly requests: WsRequest[] = []
   private ownName: string
   private readonly context: ChatActionContext
@@ -181,6 +209,7 @@ export class WebSocketRunner {
     this.logger = options.logger ?? new Logger(path.join(config.configDir, 'log.txt'))
     this.remote = options.remote === true
     this.idleScan = options.idleScan !== false
+    this.prepareUi = options.prepareUi !== false
     this.ownName = config.name
     this.context = {
       config,
@@ -234,23 +263,34 @@ export class WebSocketRunner {
 
   stop(): void {
     this.stopped = true
-    for (const client of this.clients) {
+    for (const client of this.clients.keys()) {
       try { client.close() } catch { /* ignore */ }
     }
     try { this.wss?.close() } catch { /* ignore */ }
   }
 
   private acceptClient(ws: WebSocket): void {
-    this.clients.add(ws)
+    const requiresAuth = this.config.apiKey !== ''
+    const state: WsClientState = { authorized: !requiresAuth }
+    this.clients.set(ws, state)
     this.logger.info('WebSocket 客户端已连接')
     ws.on('message', (data) => {
+      const wasAuthorized = state.authorized
       let payload: unknown
       try {
         payload = JSON.parse(data.toString())
       } catch (error) {
-        ws.send(errorValue(`无效的 JSON: ${error instanceof Error ? error.message : String(error)}`))
+        const why = requiresAuth && !wasAuthorized
+          ? '未验证'
+          : `无效的 JSON: ${error instanceof Error ? error.message : String(error)}`
+        ws.send(errorValue(why))
         return
       }
+      if (!isAuthorized(payload, this.config.apiKey)) {
+        ws.send(errorValue('未验证'))
+        return
+      }
+      state.authorized = true
       if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
         ws.send(errorValue('请求体不是 JSON 对象'))
         return
@@ -278,8 +318,8 @@ export class WebSocketRunner {
   }
 
   private broadcast(text: string): void {
-    for (const client of this.clients) {
-      if (client.readyState === WebSocket.OPEN) client.send(text)
+    for (const [client, state] of this.clients) {
+      if (state.authorized && client.readyState === WebSocket.OPEN) client.send(text)
     }
   }
 
@@ -330,11 +370,7 @@ export class WebSocketRunner {
       return
     }
     if (messages !== null && messages.length > 0) {
-      this.broadcast(JSON.stringify({
-        operation: 'NewMessage',
-        chatName,
-        messages: messages.map(messageToNewMessageValue)
-      }))
+      this.broadcast(JSON.stringify(newMessagePushValue(chatName, messages, this.config.apiKey)))
       this.logger.info(`WebSocket 推送 ${chatName}: ${messages.length}`)
     } else {
       this.logger.warn('没有提取到消息')
@@ -459,10 +495,15 @@ export class WebSocketRunner {
     if (!this.config.accessibilityTree) {
       throw new Error('启用 WebSocket 模式需要同时启用无障碍树')
     }
-    const host = this.remote ? '0.0.0.0' : '127.0.0.1'
+    // 与上游一致：只有设置了 api_key 时 --remote 才会真正绑定 0.0.0.0。
+    const useRemote = this.remote && this.config.apiKey !== ''
+    if (this.remote && this.config.apiKey === '') {
+      this.logger.warn('未设置 api_key，--remote 已忽略；WebSocket 服务器只监听 127.0.0.1')
+    }
+    const host = useRemote ? '0.0.0.0' : '127.0.0.1'
     const port = this.config.websocketPort
-    if (this.remote) {
-      this.logger.warn('你正在将无鉴权的 WebSocket 服务器绑定到 0.0.0.0，这是非常危险的。不怀好意的用户可能会直接连接服务器，造成严重后果。')
+    if (useRemote) {
+      this.logger.warn('你正在将 WebSocket 服务器绑定到 0.0.0.0，这是非常危险的。请确保 api_key 足够强，避免被他人猜中或泄露。')
     }
     const wss = new WebSocketServer({ host, port })
     this.wss = wss
@@ -481,14 +522,14 @@ export class WebSocketRunner {
     wss.on('error', (error) => this.logger.error(`WebSocket 错误：${error.message}`))
     wss.on('connection', (ws) => this.acceptClient(ws))
     this.logger.info(`WebSocket 服务器已启动：ws://${host}:${port}`)
-    await this.prepare()
+    if (this.prepareUi) await this.prepare()
 
     this.stopped = false
     this.startedAt = new Date().toISOString()
     this.status.running = true
     this.status.startedAt = this.startedAt
     this.setPhase('starting')
-    if (!(await accessibilityTreeAvailable())) {
+    if (this.prepareUi && !(await accessibilityTreeAvailable())) {
       this.logger.warn('AT-SPI 无障碍树当前不可用；WebSocket 请求会返回 ok:false，直到 QQ 暴露无障碍树')
     }
     let lastIdleScan = Date.now() - 10_000
@@ -515,7 +556,7 @@ export class WebSocketRunner {
     } finally {
       this.status.running = false
       this.setPhase('stopped')
-      for (const client of this.clients) {
+      for (const client of this.clients.keys()) {
         try { client.close() } catch { /* ignore */ }
       }
       try { wss.close() } catch { /* ignore */ }

@@ -40,8 +40,10 @@ function toggleBackend() {
   $('dataset-row').classList.toggle('hidden', !builtin)
   $('model-row').classList.toggle('hidden', builtin || websocket)
   $('server-row').classList.toggle('hidden', backend !== 'custom')
-  $('key-row').classList.toggle('hidden', backend !== 'custom')
-  $('env-row').classList.toggle('hidden', backend !== 'custom')
+  // WebSocket 模式虽然不调用 LLM，但 api_key 会作为 WebSocket 请求的 authorization 鉴权。
+  const needsKey = backend === 'custom' || websocket
+  $('key-row').classList.toggle('hidden', !needsKey)
+  $('env-row').classList.toggle('hidden', !needsKey)
   $('remote-model-row').classList.toggle('hidden', builtin || websocket)
   $('vision-row').classList.toggle('hidden', builtin || websocket)
   $('max-images-row').classList.toggle('hidden', builtin || websocket)
@@ -51,7 +53,7 @@ function toggleBackend() {
   $('test-hint').textContent = builtin
     ? '内置模型不联网，不需要测试连接。'
     : websocket
-      ? 'WebSocket 模式不调用 LLM，不需要测试连接。'
+      ? 'WebSocket 模式不调用 LLM，不需要测试连接。API Key 用作 WebSocket 的 authorization 鉴权。'
       : ollama
         ? '会连接 http://localhost:11434/api/chat，可能消耗 token。'
         : '会向填写的服务器发送一次请求，可能消耗 token。'

@@ -3,10 +3,18 @@
 在“模型与接口”页把“服务器”选为 **WebSocket**（即配置 `server_url = websocket`）后启用；
 默认监听 `ws://127.0.0.1:8765`，端口由 `config.ini` 的 `websocket_port` 设置。
 WebSocket 模式需要同时启用 `accessibility_tree`（Linux 上由 AT-SPI 实现），否则程序会报错退出。
-加 CLI 参数 `--remote` 会把服务器绑定到 `0.0.0.0`（无鉴权，危险）。
+加 CLI 参数 `--remote` 会把服务器绑定到 `0.0.0.0`；只有设置了 `api_key` 时 `--remote` 才会生效，
+未设置 `api_key` 时仍只监听 `127.0.0.1`（把带鉴权的服务器暴露到公网仍需要强密钥，风险自负）。
+
+所有 API 都需要使用 `config.ini` 的 `api_key`（开启 `api_key_in_env` 时取
+`QQPILOT_LLM_API_KEY`）的值作为 `authorization` 字段鉴权；没有设置 `api_key` 时不校验。
+设置 `api_key` 时，新连接需要先发送一条带正确 `authorization` 的请求（例如 `GetChatNames`）
+完成鉴权，之后才会收到 `NewMessage` 主动推送；未通过鉴权的请求返回 `{"ok":false,"why":"未验证"}`。
+服务端主动推送的 `NewMessage` 也会带上 `authorization` 字段。
 
 WebSocket 模式下程序不再调用 LLM 自动回复：空闲时每 2 秒扫描一次未读会话、读取消息、
-退出会话，并把读取到的消息以 `NewMessage` 主动推送给所有已连接的客户端。
+退出会话，并把读取到的消息以 `NewMessage` 主动推送给所有已通过鉴权的客户端
+（未设置 `api_key` 时为所有已连接客户端）。
 收到 `SendMessage` / `GetMessages` 等需要操作 QQ 界面的请求时，会等当前这一轮推送结束
 （退出会话）后再处理；格式错误或未知 `operation` 会直接返回 `ok:false`。
 
@@ -17,7 +25,8 @@ WebSocket 模式下程序不再调用 LLM 自动回复：空闲时每 2 秒扫�
 发送
 ```json
 {
-    "operation":"GetChatNames"
+    "operation":"GetChatNames",
+    "authorization":"api_key"
 }
 ```
 获得
@@ -33,6 +42,7 @@ QQPilot **主动**发送
 ```json
 {
     "operation":"NewMessage",
+    "authorization":"api_key",
     "chatName":"112341234345345",
     "messages":[{
         "time":"2026-07-12T10:54:54.1300132+08:00",
@@ -53,6 +63,7 @@ QQPilot **主动**发送
 ```json
 {
     "operation":"SendMessage",
+    "authorization":"api_key",
     "identifier":"112341234345345",
     "messages":[{
         "content":"你好",
@@ -79,6 +90,7 @@ QQPilot **主动**发送
 ```json
 {
     "operation":"GetMessages",
+    "authorization":"api_key",
     "identifier":"112341234345345"
 }
 ```
@@ -105,7 +117,7 @@ QQPilot **主动**发送
 ```json
 {
     "ok":false,
-    "why":"不存在的群聊" / "未提取到消息" / ...
+    "why":"未验证" / "不存在的群聊" / "未提取到消息" / ...
 }
 ```
 

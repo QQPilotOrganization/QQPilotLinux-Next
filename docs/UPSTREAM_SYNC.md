@@ -2,11 +2,14 @@
 
 上游仓库：`QQPilotOrganization/QQPilot`
 
-最近一次同步基点：`3c0bbf2`（2026-12-30）。
+最近一次同步基点：`61ebb70`（2026-12-31）。
 
 自上次同步（`9778ccd`）以来，Windows 侧提交：
 
 ```text
+61ebb70 ws api auth
+176cf5c replace uploadfiles
+dd863a9 create Bundle
 3c0bbf2 autopack
 1109107 Update documentation
 7257780 translate
@@ -70,7 +73,12 @@ f5de24a RapidOCR-json-Dll
   模式（`src/websocket.ts`），实现 `GetChatNames`、`GetMessages`、`SendMessage` 与
   `NewMessage` 主动推送，协议见 [WEBSOCKET_API.md](WEBSOCKET_API.md)。数据读写、打开会话和
   消息发送走上面的 AT-SPI 无障碍树；同样需要 `accessibility_tree = True`。
-- **`--remote`**：WebSocket 模式可用 `--remote` 把服务器绑定到 `0.0.0.0`（无鉴权，危险）。
+- **`--remote`**：WebSocket 模式可用 `--remote` 把服务器绑定到 `0.0.0.0`；仅在设置了
+  `api_key` 时生效（否则只监听本机）。
+- **WebSocket `api_key` 鉴权（`61ebb70`）**：设置 `api_key`（或环境变量读取）后，每个 API
+  请求都要带 `authorization` 字段；未通过时返回 `{"ok":false,"why":"未验证"}`。连接首次
+  通过鉴权后才会收到 `NewMessage` 主动推送，推送也带 `authorization` 字段；未设置
+  `api_key` 时保持不鉴权。`--remote` 仅在设置了 `api_key` 时生效。
 - **配置项**：`accessibility_tree`、`accessibility_direct_action`、
   `accessibility_best_effort_usernames`、`accessibility_fast_mode`、
   `accessibility_add_chat_name`、`websocket_port`；默认值对齐上游
@@ -106,6 +114,9 @@ f5de24a RapidOCR-json-Dll
   enabled 判断，AT-SPI 触发失败时仍回退 Ctrl+Enter。
 - 已实机验证：框选 + AT-SPI 触发复制按钮 + 剪贴板解析、输入文字后通过 AT-SPI 发送
   按钮真实发送（DeepSleep 会话）。
+- Linux 的 `UploadFiles`（`sendFiles` / `scripts/upload_files.ts`）继续用
+  `text/uri-list` 剪贴板发送文件；不同桌面/QQ 版本的文件选择框差异大，不接入
+  “文件”图标 + 文件选择框的流程（`176cf5c` 的 Windows `uploadFile.dll` 替换方案不适用）。
 
 ## 暂不同步
 
@@ -118,6 +129,10 @@ f5de24a RapidOCR-json-Dll
 - `dhash`（`VisionQQ_C/Vision/dhash.*`）目前只是 Windows Vision DLL 的导出，`qqpilot5`
   尚未调用；Next 暂不实现。
 - `autopack`（`packRelease.py`）是 Windows 发布包打包脚本，Next 不适用。
+- `176cf5c replace uploadfiles`：Windows 用 `uploadFile.dll` 的 `uploadSelectedFiles`
+  替代 `UploadFiles.exe`，并新增通过 UIA 触发输入区“图片/文件/语音消息”图标按钮。
+  该方案依赖文件选择框；Linux 的文件上传仍走剪贴板 `text/uri-list`，不移植这些图标按钮。
+  `dd863a9 create Bundle`（`bundle.cmd`）同样只是 Windows 批处理。
 - `translate` / `localization` 的翻译表更新：Next 设置页目前只有中文界面，没有 i18n 层。
 - `Remove Android Link & add Linux Link` 是 Windows readme 里的仓库链接调整，Next 无需改动。
 - `LiberNT support` 是 Windows 版 readme 的展示图和宣传文案，未加入 Linux 版。
@@ -141,3 +156,5 @@ red_dot_offset = 20
 ```
 
 `max_output` 的含义变更为“每条消息最大字符数”，不再截断总回复。
+
+`api_key` 现在同时用于 WebSocket 请求鉴权（上游 `61ebb70`）；未设置时不鉴权。

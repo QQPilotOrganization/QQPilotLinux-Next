@@ -7,8 +7,10 @@ import {
   decodeWsData,
   errorValue,
   extensionFor,
+  isAuthorized,
   messageToGetMessageValue,
-  messageToNewMessageValue
+  messageToNewMessageValue,
+  newMessagePushValue
 } from '../src/websocket.js'
 import type { ChatContent } from '../src/chat.js'
 
@@ -61,4 +63,26 @@ test('NewMessage / GetMessages 消息字段与图片 base64', () => {
 test('错误响应格式为 ok=false 和 why', () => {
   assert.equal(errorValue('不存在的群聊'), JSON.stringify({ ok: false, why: '不存在的群聊' }))
   assert.equal(errorValue(new Error('boom')), JSON.stringify({ ok: false, why: 'boom' }))
+})
+
+test('NewMessage 推送带 authorization 字段', () => {
+  const message: ChatContent = {
+    username: 'Alice', imagePaths: [], text: '你好', time: '12:00', ownByMyself: false
+  }
+  const withKey = newMessagePushValue('测试群', [message], 'secret')
+  assert.equal(withKey.operation, 'NewMessage')
+  assert.equal(withKey.authorization, 'secret')
+  assert.equal(withKey.chatName, '测试群')
+  assert.deepEqual(withKey.messages, [messageToNewMessageValue(message)])
+  assert.equal(newMessagePushValue('测试群', [], '').authorization, '')
+})
+
+test('authorization 校验：未设置 api_key 时不鉴权', () => {
+  assert.equal(isAuthorized({ operation: 'GetChatNames' }, ''), true)
+  assert.equal(isAuthorized(null, ''), true)
+  assert.equal(isAuthorized({ operation: 'GetChatNames', authorization: 'secret' }, 'secret'), true)
+  assert.equal(isAuthorized({ operation: 'GetChatNames', authorization: 'wrong' }, 'secret'), false)
+  assert.equal(isAuthorized({ operation: 'GetChatNames' }, 'secret'), false)
+  assert.equal(isAuthorized(null, 'secret'), false)
+  assert.equal(isAuthorized([], 'secret'), false)
 })

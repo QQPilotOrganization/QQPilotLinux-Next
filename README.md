@@ -99,7 +99,10 @@ websocket_port = 8765
 
 `server_url = websocket` 时程序不再调用 LLM，而是进入 WebSocket 服务器模式
 （需要同时启用 `accessibility_tree`），协议见 [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md)。
-默认只监听 `127.0.0.1`；加 `--remote` 会绑定 `0.0.0.0`（无鉴权，危险）。
+默认只监听 `127.0.0.1`；设置 `api_key`（或开启环境变量读取）后，客户端请求需要带
+`authorization` 字段，未通过鉴权的请求返回 `ok:false`，且未通过鉴权的连接不会收到
+`NewMessage` 推送。`--remote` 只有在设置了 `api_key` 时才会绑定 `0.0.0.0`（仍非常危险，
+请使用强 `api_key`）；未设置 `api_key` 时仍只监听本机。
 
 ```bash
 npm start -- --config ./config.ini --remote   # server_url = websocket 时生效
@@ -341,6 +344,8 @@ npm run typecheck
   WebSocket 是独立的服务器模式，不调用 LLM）；
 - 无障碍树依赖 Linux 的 AT-SPI：QQ 必须把会话 UI 暴露到辅助技术总线；读不到时会自动
   退回截图/模板模式。WebSocket 模式需要无障碍树可用，否则请求返回 `ok:false`；
+- Linux 的 `UploadFiles`（`sendFiles` / `scripts/upload_files.ts`）仍使用
+  `text/uri-list` 剪贴板上传文件，不点击“文件”图标，也不依赖各桌面各不相同的文件选择框；
 - 自动登录、Python 扩展已移除；多显示器混合 DPI、QQ 原生 Wayland 不在计划内；
 - QQ 需提前登录（自动登录已移除），主窗口保持可见；Wayland 没有后台/遮挡截图；
 - GNOME 顶栏会覆盖窗口顶部约 29 逻辑像素，`wmctrl` 会被夹到最小尺寸；

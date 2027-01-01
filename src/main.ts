@@ -45,7 +45,7 @@ function help(): void {
   --no-scan-existing   只处理新出现的红点
   --no-position        不自动把 QQ 摆到左上角
   --left [w] [h]       只把 QQ 摆到左上角并退出
-  --remote             WebSocket 模式绑定 0.0.0.0（无鉴权，危险；默认只监听 127.0.0.1）
+  --remote             WebSocket 模式绑定 0.0.0.0（必须设置 api_key；否则只监听 127.0.0.1）
   --check              打印会话/输入/窗口/QQ 状态后退出
   --init               写一份默认 config.ini 后退出
   --check-update       检查 GitHub Release 后退出
