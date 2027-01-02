@@ -1,7 +1,6 @@
 # 扩展与插件
 
-QQPilotLinux-Next 没有 Windows 版那种 Python 扩展或 DLL 注入机制；扩展通过两个协议接口
-接入：
+扩展通过两个协议接口接入：
 
 1. **Chat Completion 兼容接口**：把自己的服务填到 `server_url`，拦截、修改 QQPilot 发出的
    聊天请求，或在响应里返回文本/图片/音频/文件，详见 [CCAPI](CCAPI.md)；

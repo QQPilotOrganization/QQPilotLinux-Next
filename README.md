@@ -6,7 +6,7 @@
 
 [Windows 版 QQPilot](https://github.com/QQPilotOrganization/QQPilot)
 
-> 使用纯视觉 + 窗口自动化实现 QQ 消息自动回复，**不注入 QQ、不调用协议、不依赖 OneBot 或 Agent**。
+> 使用纯视觉 + 窗口自动化实现 QQ 消息自动回复，**不注入 QQ、不调用协议、不依赖 Agent**。
 
 QQPilotLinux-Next 是 Windows 版 QQPilot 的 Linux TypeScript 移植：复制聊天内容 → 解析消息 →
 调用 LLM 生成回复 → 模拟输入并发送。全程**不注入进程、不 Hook、不调用 QQ 内部接口**。
@@ -66,14 +66,14 @@ npm start -- --config ../QQPilotLinux/config.ini --check
 
 | 项目 | Windows 版 | QQPilotLinux-Next |
 | --- | --- | --- |
-| 无障碍树 | UI Automation（`xAccessable.dll`） | **AT-SPI**（D-Bus），按相同 DOM 类名读取；不可用时退回截图/模板 |
+| 无障碍树 | UI Automation | **AT-SPI**（D-Bus），按相同 DOM 类名读取；不可用时退回截图/模板 |
 | 截图 | `ScreenCapture.dll` | `maim` / `spectacle` / `gnome-screenshot` / `grim` + `pngjs` |
 | 窗口控制 | `Focus2` / `ScaleToINI` 等 | 纯 JS X11、KWin 脚本、GNOME Window Calls |
 | 鼠标键盘 | C++ DLL | XTEST 指针 + X11 `xdotool` / Wayland `kimetra`（uinput） |
 | 剪贴板 | Windows API | `xclip`；纯 Wayland 时可回退 `wl-copy` |
 | 文件上传 | “文件”图标 + 文件选择框（`uploadFile.dll`） | `text/uri-list` 剪贴板 + 确认框 Enter |
 | 音频 | 立体声混音 + 虚拟麦克风，可录成语音消息 | 不支持语音气泡；音频附件按文件发送 |
-| 自动登录 | 有自动点击登录选项 | 已移除，需要提前登录 QQ |
+| 自动登录 | 已移除 | 已移除，需要提前登录 QQ |
 | 独立工具 | `get_chat_name.exe`、`UploadFiles.exe`、RapidOCR DLL 等 | TypeScript 实现的 `get_chat_name` / `UploadFiles` 脚本 |
 | 设置界面 | `option3.exe` | 本地 Web 界面（Fluent 2），只监听 `127.0.0.1` |
 | 界面语言 | 中文 / 英文 | 当前只有中文 |
