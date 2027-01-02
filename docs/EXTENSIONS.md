@@ -76,14 +76,7 @@ npm start -- --remote   # 仅在设置了 api_key 时绑定 0.0.0.0，风险自�
 
 ## 上游插件
 
-Windows 版文档列出的第一方插件：
-
-- [qqpilot-dsh-plugin](https://github.com/QQPilotOrganization/qqpilot-dsh-plugin)：把 QQ 消息
-  接入 DeepSeek Harness（DSH）的桥接插件；
-- [QQPilot-EasyAudio](https://github.com/QQPilotOrganization/QQPilot-EasyAudio)：Chat
-  Completion 中转 + TTS 响应改写器（1.5.21+）；
-- [QQPilotAdapterForMaiBot](https://github.com/QQPilotOrganization/QQPilotAdapterForMaiBot)：
-  把 QQPilot 的 OpenAI ChatCompletion 请求接入 MaiBot 的第三方适配器。
+[ext.md](https://github.com/QQPilotOrganization/QQPilot/blob/main/documentation/ext.md)
 
 这些插件面向 QQPilot 的 Chat Completion 或 WebSocket 接口；在 Linux 上接入前，请确认插件
 使用的接口与启动方式（例如 WebSocket 端口、`api_key` 鉴权、是否需要远程 Windows 的
